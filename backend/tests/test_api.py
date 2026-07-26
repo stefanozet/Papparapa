@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -12,35 +13,143 @@ os.environ["PAPPARAPA_DATABASE_URL"] = f"sqlite:///{_db_path}"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app import mailer, models, security  # noqa: E402
+from app.database import SessionLocal  # noqa: E402
 from app.games import GAMES  # noqa: E402
 from app.main import app  # noqa: E402
 
 client = TestClient(app)
 
+# The test suite runs with no SMTP configured, so mailer.py would only log
+# the emails; capture them instead so tests can follow the links it builds.
+_sent_links: dict[tuple[str, str], str] = {}
+mailer.send_verification_email = lambda to, link: _sent_links.__setitem__(("verify", to), link)
+mailer.send_password_reset_email = lambda to, link: _sent_links.__setitem__(("reset", to), link)
+
+
+def _token_from_link(link: str) -> str:
+    return parse_qs(urlparse(link).query)["token"][0]
+
+
+def _register_and_verify(email: str, password: str = "secret1") -> dict:
+    """Register an account and follow its verification link; returns auth headers."""
+    r = client.post("/api/auth/register", json={"email": email})
+    assert r.status_code == 202, r.text
+    token = _token_from_link(_sent_links[("verify", email)])
+    r = client.post(
+        "/api/auth/verify",
+        json={"token": token, "password": password, "password_confirm": password},
+    )
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
 
 @pytest.fixture(scope="module")
 def auth_headers():
-    r = client.post(
-        "/api/auth/register", json={"email": "p@example.com", "password": "secret1"}
-    )
-    assert r.status_code == 201, r.text
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+    return _register_and_verify("p@example.com")
 
 
 def test_health():
     assert client.get("/api/health").json() == {"status": "ok"}
 
 
-def test_duplicate_registration_rejected():
-    client.post("/api/auth/register", json={"email": "dup@x.com", "password": "secret1"})
-    r = client.post("/api/auth/register", json={"email": "dup@x.com", "password": "secret1"})
+def test_register_resend_invalidates_previous_link():
+    email = "dup@x.com"
+    r = client.post("/api/auth/register", json={"email": email})
+    assert r.status_code == 202
+    old_token = _token_from_link(_sent_links[("verify", email)])
+
+    # Registering again before verification resends the link — not a conflict.
+    r = client.post("/api/auth/register", json={"email": email})
+    assert r.status_code == 202
+    new_token = _token_from_link(_sent_links[("verify", email)])
+    assert new_token != old_token
+
+    # The superseded link no longer works...
+    r = client.post(
+        "/api/auth/verify",
+        json={"token": old_token, "password": "secret1", "password_confirm": "secret1"},
+    )
+    assert r.status_code == 400
+
+    # ...but the fresh one does, completing the registration.
+    r = client.post(
+        "/api/auth/verify",
+        json={"token": new_token, "password": "secret1", "password_confirm": "secret1"},
+    )
+    assert r.status_code == 200
+
+    # Registering the same address again is now a real conflict: it's verified.
+    r = client.post("/api/auth/register", json={"email": email})
     assert r.status_code == 409
 
 
+def test_verify_rejects_mismatched_passwords():
+    email = "mismatch@x.com"
+    client.post("/api/auth/register", json={"email": email})
+    token = _token_from_link(_sent_links[("verify", email)])
+    r = client.post(
+        "/api/auth/verify",
+        json={"token": token, "password": "secret1", "password_confirm": "secret2"},
+    )
+    assert r.status_code == 422
+
+
+def test_verify_rejects_expired_token():
+    email = "expired@x.com"
+    client.post("/api/auth/register", json={"email": email})
+    db = SessionLocal()
+    parent = db.query(models.Parent).filter(models.Parent.email == email).first()
+    expired = security.create_action_token(parent, "verify", -10)
+    db.close()
+    r = client.post(
+        "/api/auth/verify",
+        json={"token": expired, "password": "secret1", "password_confirm": "secret1"},
+    )
+    assert r.status_code == 400
+
+
 def test_login_wrong_password():
-    client.post("/api/auth/register", json={"email": "log@x.com", "password": "secret1"})
+    _register_and_verify("log@x.com")
     r = client.post("/api/auth/login", json={"email": "log@x.com", "password": "nope"})
     assert r.status_code == 401
+
+
+def test_login_blocked_before_verification():
+    email = "unverified@x.com"
+    client.post("/api/auth/register", json={"email": email})
+    r = client.post("/api/auth/login", json={"email": email, "password": "whatever1"})
+    assert r.status_code == 403
+
+
+def test_forgot_password_unknown_email_is_silent():
+    r = client.post("/api/auth/forgot-password", json={"email": "ghost@x.com"})
+    assert r.status_code == 200
+    assert ("reset", "ghost@x.com") not in _sent_links
+
+
+def test_forgot_password_reset_flow_invalidates_old_password_and_session():
+    email = "reset@x.com"
+    headers = _register_and_verify(email, password="oldpass1")
+    assert client.get("/api/auth/me", headers=headers).status_code == 200
+
+    r = client.post("/api/auth/forgot-password", json={"email": email})
+    assert r.status_code == 200
+    token = _token_from_link(_sent_links[("reset", email)])
+
+    r = client.post(
+        "/api/auth/reset-password",
+        json={"token": token, "password": "newpass1", "password_confirm": "newpass1"},
+    )
+    assert r.status_code == 200
+    new_headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    assert client.post("/api/auth/login", json={"email": email, "password": "oldpass1"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": email, "password": "newpass1"}).status_code == 200
+
+    # Changing the password invalidates sessions opened before the change.
+    assert client.get("/api/auth/me", headers=headers).status_code == 401
+    assert client.get("/api/auth/me", headers=new_headers).status_code == 200
 
 
 def test_protected_route_requires_token():

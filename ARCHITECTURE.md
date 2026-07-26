@@ -11,7 +11,7 @@ descrizione del prodotto (giochi, regole, avvio) vedi il [README](README.md).
 | Backend | Python 3, [FastAPI](https://fastapi.tiangolo.com/) su [Uvicorn](https://www.uvicorn.org/) (ASGI) |
 | ORM / DB | [SQLAlchemy](https://www.sqlalchemy.org/) 2.x, **SQLite** di default (file `backend/papparapa.db`), configurabile via `PAPPARAPA_DATABASE_URL` verso qualsiasi DB supportato (es. Postgres) |
 | Validazione / schemi | [Pydantic](https://docs.pydantic.dev/) (via FastAPI) in `schemas.py` |
-| Auth | Nessuna libreria esterna: password hashate con **PBKDF2-HMAC-SHA256** (stdlib `hashlib`), token **stateless firmati HMAC** (non JWT, formato custom `body.signature`), tutto in `security.py` |
+| Auth | Nessuna libreria esterna: password hashate con **PBKDF2-HMAC-SHA256** (stdlib `hashlib`), token **stateless firmati HMAC** (non JWT, formato custom `body.signature`), tutto in `security.py`. Registrazione con verifica email e recupero password via link firmati, invio email con `smtplib` di stdlib in `mailer.py` |
 | Frontend | **JavaScript vanilla**, ES modules nativi del browser — **nessun build step**, nessun framework, nessun bundler/transpiler |
 | Stile | CSS puro (`frontend/css/style.css`), mobile-first |
 | Audio | Web Audio API sintetizzata a runtime (nessun asset audio) |
@@ -35,6 +35,7 @@ Papparapa/
 │   │   ├── models.py      # ORM: Parent, ChildProfile, GameSession, GameLevel, ActivityStat
 │   │   ├── schemas.py     # Pydantic: request/response contract dell'API
 │   │   ├── security.py    # hashing password + token firmati + dependency get_current_parent()
+│   │   ├── mailer.py      # invio email (verifica/reset), stdlib smtplib, fallback a log in dev
 │   │   ├── routers/       # auth.py, profiles.py, games.py — endpoint HTTP
 │   │   └── games/         # motore dei giochi, indipendente da FastAPI/HTTP
 │   └── tests/test_api.py  # test end-to-end via TestClient
@@ -131,11 +132,47 @@ token `base64(payload).base64(hmac_sha256(payload))` con scadenza embeddata
 PBKDF2-HMAC-SHA256 (200k round, salt casuale per utente), nessuna dipendenza
 esterna di crypto.
 
+Il payload del token porta anche `ver`, lo specchio di `Parent.token_version`:
+ogni cambio password lo incrementa, così tutti i token emessi prima (sessioni
+aperte comprese) smettono di essere validi. Gli stessi primitivi HMAC
+producono anche i **token azione** (`create_action_token`/
+`consume_action_token`, sempre in `security.py`), usati per i link di
+verifica email e di reset password: stesso formato firmato, più un campo
+`purpose` (`verify`/`reset`) che impedisce di scambiare un link per l'altro,
+e un `ver` imposto dal `token_version` corrente che li rende monouso.
+
+**Flusso di registrazione**: `POST /api/auth/register` accetta solo l'email,
+crea un `Parent` non verificato (hash password vuoto) e invia un'email con un
+link di conferma (`mailer.send_verification_email`, `backend/app/mailer.py`).
+Aprendo il link (`POST /api/auth/verify` con `token` + `password` +
+`password_confirm`, quest'ultime validate uguali da uno `@model_validator`
+Pydantic) si imposta la password e l'account diventa verificato — solo da
+quel momento `POST /api/auth/login` lo accetta. Registrare di nuovo la stessa
+email non ancora verificata **reinvia** il link (invalidando quello
+precedente) invece di dare conflitto; il conflitto (409) scatta solo su
+un'email già verificata.
+
+**Recupero password**: `POST /api/auth/forgot-password` (solo email) invia,
+se l'account esiste ed è verificato, un link di reset con lo stesso
+meccanismo — ma risponde sempre con lo stesso messaggio generico, verificato
+o meno, per non rivelare quali indirizzi sono registrati.
+`POST /api/auth/reset-password` (stesso schema `token`+`password`+
+`password_confirm` di `/auth/verify`) imposta la nuova password e incrementa
+`token_version`, invalidando anche le sessioni già aperte.
+
+Senza `PAPPARAPA_SMTP_HOST` configurato, `mailer.py` logga il contenuto delle
+email invece di inviarle: è così che girano sia lo sviluppo locale
+(`run.sh`) sia la suite di test (che intercetta le funzioni di invio per
+seguire i link generati).
+
 ### Contratto API (sintesi)
 
 | Endpoint | Scopo |
 |---|---|
-| `POST /api/auth/register`, `/login`, `GET /auth/me` | account genitore |
+| `POST /api/auth/register` | avvia la registrazione (solo email), invia il link di conferma |
+| `POST /api/auth/verify` | consuma il link di conferma, imposta la password, ritorna un token |
+| `POST /api/auth/login`, `GET /auth/me` | account genitore |
+| `POST /api/auth/forgot-password`, `/reset-password` | recupero password via link email |
 | `GET/POST /api/profiles`, `GET /api/profiles/{id}/stats` | profili bambino |
 | `GET /api/leaderboard` | classifica generale |
 | `GET /api/games` | catalogo giochi + difficoltà calibrata |
@@ -200,6 +237,9 @@ generato sia effettivamente risolvibile.
 Tutta la configurazione passa da variabili d'ambiente lette in
 `config.py` (nessun file `.env` committato): `PAPPARAPA_DATABASE_URL`,
 `PAPPARAPA_SECRET_KEY`, `PAPPARAPA_TOKEN_TTL`, `PAPPARAPA_POINTS`,
-`PAPPARAPA_QUIZZES_PER_GAME`. In sviluppo tutto ha un default sensato
-(SQLite locale, secret key di comodo), pensato per essere sovrascritto in
-produzione.
+`PAPPARAPA_QUIZZES_PER_GAME`, più quelle per l'email —
+`PAPPARAPA_APP_BASE_URL` (usata per costruire i link nelle email),
+`PAPPARAPA_VERIFY_TTL`, `PAPPARAPA_RESET_TTL` e `PAPPARAPA_SMTP_HOST`/
+`_PORT`/`_USER`/`_PASSWORD`/`_FROM`/`_TLS`. In sviluppo tutto ha un default
+sensato (SQLite locale, secret key di comodo, SMTP assente → email loggate
+invece che inviate), pensato per essere sovrascritto in produzione.

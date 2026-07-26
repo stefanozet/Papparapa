@@ -39,6 +39,10 @@ User=bor
 Group=bor
 WorkingDirectory=/home/bor/git/Papparapa/backend
 Environment=PAPPARAPA_SECRET_KEY=7f3d9aa2ed5df1ea7dfbdee580acff1ce72aa799e12e4493ed9afc932baf7174
+Environment=PAPPARAPA_APP_BASE_URL=https://167-233-230-86.sslip.io
+# Vedi "Email (verifica account e recupero password)" più sotto: senza le
+# variabili PAPPARAPA_SMTP_* i link di verifica/reset vengono solo loggati,
+# non inviati davvero.
 ExecStart=/home/bor/git/Papparapa/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 Restart=on-failure
 RestartSec=3
@@ -145,6 +149,30 @@ curl -I https://167-233-230-86.sslip.io
 
 Deve rispondere `200 OK` con certificato valido. Poi aprire
 `https://167-233-230-86.sslip.io` da browser/smartphone per testare l'app.
+
+## Email (verifica account e recupero password)
+
+La registrazione e il recupero password inviano un'email con un link (vedi
+`ARCHITECTURE.md`, sezione Autenticazione). Senza configurazione SMTP, il
+contenuto di queste email viene solo **loggato** dal processo
+(`journalctl -u papparapa -f`), non inviato — utile per lo sviluppo locale,
+da evitare in produzione.
+
+Per l'invio reale, aggiungere al blocco `[Service]` dello unit file (accanto
+a `PAPPARAPA_SECRET_KEY`) le variabili SMTP, ad esempio con un account Gmail
+e una [password per le app](https://myaccount.google.com/apppasswords):
+
+```
+Environment=PAPPARAPA_SMTP_HOST=smtp.gmail.com
+Environment=PAPPARAPA_SMTP_PORT=587
+Environment=PAPPARAPA_SMTP_USER=tuoindirizzo@gmail.com
+Environment=PAPPARAPA_SMTP_PASSWORD=xxxxxxxxxxxxxxxx
+Environment=PAPPARAPA_SMTP_FROM=Papparapa <tuoindirizzo@gmail.com>
+```
+
+Dopo la modifica: `systemctl daemon-reload && systemctl restart papparapa`.
+Qualunque provider SMTP va bene (Gmail, un dominio proprio, un servizio
+transazionale): bastano host/porta/utente/password.
 
 ## Note
 

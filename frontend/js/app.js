@@ -16,6 +16,13 @@ let currentChild = null;
 // --------------------------------------------------------------------------- //
 async function boot() {
   catalogue = await api.games();
+  // A verification/reset email link lands here as ?action=verify|reset&token=...
+  const params = new URLSearchParams(location.search);
+  const linkToken = params.get("token");
+  const linkAction = params.get("action");
+  if (linkToken && (linkAction === "verify" || linkAction === "reset")) {
+    return showSetPassword(linkToken, linkAction);
+  }
   if (api.token()) {
     try { await api.me(); return showProfiles(); }
     catch { api.logout(); }
@@ -35,22 +42,30 @@ function showAuth(mode = "login") {
       el("p", "subtitle", { textContent: "Giochi di logica per bambini" })
     );
 
+    // Registration only asks for the email: the password is chosen after
+    // clicking the confirmation link sent to it (see showSetPassword).
     const form = el("form");
     const email = el("input", null, { type: "email", placeholder: "Email genitore", required: true, autocomplete: "email" });
-    const pass = el("input", null, { type: "password", placeholder: "Password", required: true, minLength: 6 });
+    const pass = el("input", null, { type: "password", placeholder: "Password", required: true, minLength: 6, autocomplete: "current-password" });
     const err = el("div", "error-msg");
     const submit = el("button", "btn", { type: "submit", textContent: mode === "login" ? "Entra" : "Crea account" });
-    form.append(email, pass, err, submit);
+    form.append(email);
+    if (mode === "login") form.append(pass);
+    form.append(err, submit);
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       err.textContent = "";
       submit.disabled = true;
       try {
-        const fn = mode === "login" ? api.login : api.register;
-        const { access_token } = await fn.call(api, email.value.trim(), pass.value);
-        api.setToken(access_token);
-        await showProfiles();
+        if (mode === "login") {
+          const { access_token } = await api.login(email.value.trim(), pass.value);
+          api.setToken(access_token);
+          await showProfiles();
+        } else {
+          const { message } = await api.register(email.value.trim());
+          showCheckEmail(message);
+        }
       } catch (ex) {
         err.textContent = ex.message || "Errore";
         submit.disabled = false;
@@ -58,11 +73,114 @@ function showAuth(mode = "login") {
     });
     screen.appendChild(form);
 
+    if (mode === "login") {
+      const forgot = el("div", "btn ghost", { textContent: "Password dimenticata?" });
+      forgot.onclick = () => showForgotPassword();
+      screen.appendChild(forgot);
+    }
+
     const toggle = el("div", "btn ghost", {
       textContent: mode === "login" ? "Non hai un account? Registrati" : "Hai già un account? Entra",
     });
     toggle.onclick = () => showAuth(mode === "login" ? "register" : "login");
     screen.appendChild(toggle);
+  });
+}
+
+/** Email-only form for "password dimenticata?"; always leads to showCheckEmail. */
+function showForgotPassword() {
+  setTheme("#5B8DEF");
+  showScreen((screen) => {
+    screen.classList.add("center");
+    screen.append(
+      el("h1", "logo", { innerHTML: 'Papparapa <span class="emoji">🎈</span>' }),
+      el("p", "subtitle", { textContent: "Recupera la password" })
+    );
+
+    const form = el("form");
+    const email = el("input", null, { type: "email", placeholder: "Email genitore", required: true, autocomplete: "email" });
+    const err = el("div", "error-msg");
+    const submit = el("button", "btn", { type: "submit", textContent: "Invia il link" });
+    form.append(email, err, submit);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      submit.disabled = true;
+      try {
+        const { message } = await api.forgotPassword(email.value.trim());
+        showCheckEmail(message);
+      } catch (ex) {
+        err.textContent = ex.message || "Errore";
+        submit.disabled = false;
+      }
+    });
+    screen.appendChild(form);
+
+    const back = el("div", "btn ghost", { textContent: "Torna al login" });
+    back.onclick = () => showAuth("login");
+    screen.appendChild(back);
+  });
+}
+
+/** Generic "check your inbox" confirmation, shared by register and forgot-password. */
+function showCheckEmail(message) {
+  setTheme("#5B8DEF");
+  showScreen((screen) => {
+    screen.classList.add("center");
+    screen.append(
+      el("div", "big-emoji", { textContent: "📩" }),
+      el("p", "subtitle", { textContent: message || "Controlla la tua email." })
+    );
+    const back = el("div", "btn ghost", { textContent: "Torna al login" });
+    back.onclick = () => showAuth("login");
+    screen.appendChild(back);
+  });
+}
+
+/**
+ * Reached from the link in the verification/reset email (?action=&token=).
+ * `purpose` is "verify" (first password ever) or "reset" (forgotten
+ * password) — same form, different API call and copy.
+ */
+function showSetPassword(token, purpose) {
+  setTheme("#5B8DEF");
+  const forgetLink = () => history.replaceState(null, "", location.pathname);
+  showScreen((screen) => {
+    screen.classList.add("center");
+    screen.append(
+      el("h1", "logo", { innerHTML: 'Papparapa <span class="emoji">🎈</span>' }),
+      el("p", "subtitle", { textContent: purpose === "reset" ? "Scegli una nuova password" : "Scegli la tua password" })
+    );
+
+    const form = el("form");
+    const pass = el("input", null, { type: "password", placeholder: "Password", required: true, minLength: 6, autocomplete: "new-password" });
+    const confirm = el("input", null, { type: "password", placeholder: "Ripeti la password", required: true, minLength: 6, autocomplete: "new-password" });
+    const err = el("div", "error-msg");
+    const submit = el("button", "btn", { type: "submit", textContent: "Conferma" });
+    form.append(pass, confirm, err, submit);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      if (pass.value !== confirm.value) { err.textContent = "Le password non coincidono"; return; }
+      submit.disabled = true;
+      try {
+        const fn = purpose === "reset" ? api.resetPassword : api.verifyEmail;
+        const { access_token } = await fn.call(api, token, pass.value, confirm.value);
+        api.setToken(access_token);
+        forgetLink();
+        await showProfiles();
+      } catch (ex) {
+        err.textContent = ex.message || "Link non valido o scaduto";
+        submit.disabled = false;
+      }
+    });
+    screen.appendChild(form);
+
+    const back = el("div", "btn ghost", { textContent: "Torna al login" });
+    back.onclick = () => { forgetLink(); showAuth("login"); };
+    screen.appendChild(back);
   });
 }
 

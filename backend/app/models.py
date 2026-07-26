@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     Column,
     DateTime,
     Float,
@@ -25,7 +26,13 @@ class Parent(Base):
 
     id = Column(Integer, primary_key=True)
     email = Column(String, unique=True, nullable=False, index=True)
-    password_hash = Column(String, nullable=False)
+    # Empty until the address is verified (see mailer.py / routers/auth.py):
+    # an empty hash never verifies, so there is no need for a nullable column.
+    password_hash = Column(String, nullable=False, default="")
+    email_verified = Column(Boolean, nullable=False, default=False)
+    # Bumped on every password change or consumed action link; embedded in
+    # login and action tokens so a password change invalidates both.
+    token_version = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     children = relationship(

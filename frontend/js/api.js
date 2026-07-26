@@ -24,11 +24,20 @@ export const api = {
     return res.status === 204 ? null : res.json();
   },
 
-  register(email, password) {
-    return this.req("/auth/register", { method: "POST", auth: false, body: { email, password } });
+  register(email) {
+    return this.req("/auth/register", { method: "POST", auth: false, body: { email } });
   },
   login(email, password) {
     return this.req("/auth/login", { method: "POST", auth: false, body: { email, password } });
+  },
+  forgotPassword(email) {
+    return this.req("/auth/forgot-password", { method: "POST", auth: false, body: { email } });
+  },
+  verifyEmail(token, password, password_confirm) {
+    return this.req("/auth/verify", { method: "POST", auth: false, body: { token, password, password_confirm } });
+  },
+  resetPassword(token, password, password_confirm) {
+    return this.req("/auth/reset-password", { method: "POST", auth: false, body: { token, password, password_confirm } });
   },
   me() { return this.req("/auth/me"); },
   children() { return this.req("/profiles"); },

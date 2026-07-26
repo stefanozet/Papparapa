@@ -54,23 +54,44 @@ def _sign(body: str) -> str:
     return _b64(hmac.new(SECRET_KEY.encode(), body.encode(), hashlib.sha256).digest())
 
 
-def create_token(parent_id: int) -> str:
-    payload = {"sub": parent_id, "exp": int(time.time()) + TOKEN_TTL_SECONDS}
+def _encode(payload: dict) -> str:
     body = _b64(json.dumps(payload, separators=(",", ":")).encode())
     return f"{body}.{_sign(body)}"
 
 
-def verify_token(token: str) -> int:
+def _decode(token: str) -> dict:
+    """Split, verify the HMAC signature and JSON-decode a token's payload.
+
+    Shared by login tokens and action (verify/reset) tokens, which only
+    differ in payload shape and how the result is interpreted.
+    """
     try:
         body, sig = token.split(".")
     except ValueError:
-        raise _auth_error()
+        raise ValueError("malformed token") from None
     if not hmac.compare_digest(sig, _sign(body)):
-        raise _auth_error()
-    payload = json.loads(_unb64(body))
+        raise ValueError("bad signature")
+    return json.loads(_unb64(body))
+
+
+def create_token(parent: "models.Parent") -> str:
+    payload = {
+        "sub": parent.id,
+        "ver": parent.token_version,
+        "exp": int(time.time()) + TOKEN_TTL_SECONDS,
+    }
+    return _encode(payload)
+
+
+def verify_token(token: str) -> tuple[int, int]:
+    """Return ``(parent_id, token_version)`` from a login token."""
+    try:
+        payload = _decode(token)
+    except ValueError:
+        raise _auth_error() from None
     if payload.get("exp", 0) < time.time():
         raise _auth_error("Token expired")
-    return int(payload["sub"])
+    return int(payload["sub"]), int(payload.get("ver", 0))
 
 
 def _auth_error(detail: str = "Invalid credentials") -> HTTPException:
@@ -88,7 +109,49 @@ def get_current_parent(
     creds: HTTPAuthorizationCredentials = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> models.Parent:
-    parent = db.get(models.Parent, verify_token(creds.credentials))
-    if parent is None:
+    parent_id, ver = verify_token(creds.credentials)
+    parent = db.get(models.Parent, parent_id)
+    # A password change bumps token_version, invalidating tokens issued
+    # before it — including this one, if it predates the change.
+    if parent is None or parent.token_version != ver:
         raise _auth_error()
     return parent
+
+
+# --------------------------------------------------------------------------- #
+# Action tokens (email verification / password reset) — same signed format
+# as login tokens, but carry a ``purpose`` so one can't be used as the other,
+# and are single-use because consuming them bumps ``token_version``.
+# --------------------------------------------------------------------------- #
+def create_action_token(parent: "models.Parent", purpose: str, ttl_seconds: int) -> str:
+    payload = {
+        "sub": parent.id,
+        "purpose": purpose,
+        "ver": parent.token_version,
+        "exp": int(time.time()) + ttl_seconds,
+    }
+    return _encode(payload)
+
+
+def consume_action_token(token: str, purpose: str, db: Session) -> "models.Parent":
+    """Validate a verify/reset link and return the target parent.
+
+    Does *not* itself bump ``token_version`` — the caller does that once the
+    associated action (setting the password) actually succeeds.
+    """
+    try:
+        payload = _decode(token)
+    except ValueError:
+        raise _action_error() from None
+    if payload.get("purpose") != purpose:
+        raise _action_error()
+    if payload.get("exp", 0) < time.time():
+        raise _action_error("Link scaduto, richiedine uno nuovo")
+    parent = db.get(models.Parent, payload.get("sub"))
+    if parent is None or parent.token_version != payload.get("ver"):
+        raise _action_error()
+    return parent
+
+
+def _action_error(detail: str = "Link non valido o scaduto") -> HTTPException:
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)

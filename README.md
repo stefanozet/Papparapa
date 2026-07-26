@@ -14,9 +14,14 @@ partita finisce.**
 - **Architettura pulita ed estensibile**: aggiungere un gioco = una classe
   Python + un renderer JavaScript (vedi *Aggiungere un gioco*).
 - **Back end in Python** (FastAPI) con database SQLite.
-- **Registrazione utenti**: il genitore crea un account (email/password) e sotto
-  di sé uno o più **profili bambino**, scelti visivamente tramite avatar. Solo le
-  schermate del genitore usano testo; tutto ciò che tocca il bambino è wordless.
+- **Registrazione utenti con verifica email**: il genitore si registra con la
+  sola email, riceve un link di conferma via email e lo apre per scegliere la
+  password (inserita due volte per conferma) — solo da lì l'account è
+  utilizzabile. È presente anche il recupero password ("Password
+  dimenticata?"), stesso schema email → link → nuova password. Sotto
+  l'account genitore si creano uno o più **profili bambino**, scelti
+  visivamente tramite avatar. Solo le schermate del genitore usano testo;
+  tutto ciò che tocca il bambino è wordless.
 - **Trofei e classifica generale**: dalla home si aprono la pagina 🏆 con il
   totale e le stelle per gioco del bambino, e la pagina 🏅 con la **classifica
   generale** di tutti i giocatori (`GET /api/leaderboard`): medaglie 🥇🥈🥉 per
@@ -282,7 +287,11 @@ la sequenza ribattuta è giusta o sbagliata) sono calibrati.
   basterà puntare `PAPPARAPA_DATABASE_URL` a un DB gestito (es. Postgres),
   impostare un `PAPPARAPA_SECRET_KEY` robusto e servire dietro HTTPS.
 - **Autenticazione**: account genitore con email/password (hash PBKDF2, token
-  firmati HMAC, stateless). Nessun dato del bambino oltre nome e avatar.
+  firmati HMAC, stateless), registrazione con verifica email via link e
+  recupero password con lo stesso meccanismo (dettagli in
+  `ARCHITECTURE.md`). Senza SMTP configurato le email vengono solo loggate
+  (comodo in sviluppo, vedi `PAPPARAPA_SMTP_*` in `backend/app/config.py`).
+  Nessun dato del bambino oltre nome e avatar.
 - **Punti per attività**: `PAPPARAPA_POINTS` (default 10).
 - **Configurazione** via variabili d'ambiente: `PAPPARAPA_DATABASE_URL`,
   `PAPPARAPA_SECRET_KEY` (cambiala in produzione!), `PAPPARAPA_TOKEN_TTL`,
