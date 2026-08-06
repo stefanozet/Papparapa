@@ -1,5 +1,9 @@
 # Deploy su server Hetzner (senza DNS)
 
+> **Per la produzione vedi [DEPLOY-PRODUZIONE.md](DEPLOY-PRODUZIONE.md)**:
+> pubblicazione su `games.ladamastanca.it` dietro Caddy. Questo documento
+> resta come bootstrap iniziale su hostname `sslip.io` con Apache.
+
 Procedura per esporre Papparapa su internet da un server Hetzner (Ubuntu),
 usando `sslip.io` per ottenere un hostname pubblico HTTPS senza possedere un
 dominio.
