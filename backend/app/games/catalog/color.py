@@ -56,11 +56,21 @@ class ColorGame(ChoiceGame):
     color = "#D64545"
 
     def difficulty_buckets(self) -> dict[str, float]:
+        # Colour proximity dominates difficulty, so every "near" bucket sits
+        # above every "far" one; option count (3-8 far, 3-6 near — a near
+        # colour's object list is the bottleneck) grades each side further,
+        # giving each of the 10 levels its own distinct step.
         return {
-            "far/opt3": 0.22,
-            "far/opt4": 0.40,
-            "near/opt3": 0.60,
-            "near/opt4": 0.80,
+            "far/opt3": 0.08,
+            "far/opt4": 0.16,
+            "far/opt5": 0.24,
+            "far/opt6": 0.32,
+            "far/opt7": 0.40,
+            "far/opt8": 0.48,
+            "near/opt3": 0.58,
+            "near/opt4": 0.68,
+            "near/opt5": 0.80,
+            "near/opt6": 0.94,
         }
 
     def _one(self, bucket: str) -> dict[str, Any]:

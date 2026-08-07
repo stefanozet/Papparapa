@@ -18,7 +18,7 @@ from ..base import ChoiceGame
 # times (and tests can count symbols with len()).
 ITEMS = ["🍎", "🐟", "🔵", "⭐", "🎈", "🐤", "🌸", "🍪", "🐞", "🦆"]
 
-RANGES = {"small": (2, 3), "big": (4, 6)}
+RANGES = {"tiny": (2, 3), "small": (3, 4), "mid": (4, 5), "big": (5, 6), "huge": (6, 7)}
 
 
 class CountGame(ChoiceGame):
@@ -28,11 +28,19 @@ class CountGame(ChoiceGame):
     color = "#E8A33D"
 
     def difficulty_buckets(self) -> dict[str, float]:
+        # Five count ranges x two distractor proximities give each of the 10
+        # levels its own distinct step.
         return {
-            "small/far": 0.18,
-            "small/near": 0.42,
-            "big/far": 0.55,
-            "big/near": 0.82,
+            "tiny/far": 0.08,
+            "tiny/near": 0.19,
+            "small/far": 0.29,
+            "small/near": 0.39,
+            "mid/far": 0.48,
+            "mid/near": 0.58,
+            "big/far": 0.68,
+            "big/near": 0.78,
+            "huge/far": 0.88,
+            "huge/near": 0.97,
         }
 
     def _one(self, bucket: str) -> dict[str, Any]:

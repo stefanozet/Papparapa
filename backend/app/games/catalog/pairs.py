@@ -52,11 +52,19 @@ class PairsGame(ChoiceGame):
     color = "#9B59B6"
 
     def difficulty_buckets(self) -> dict[str, float]:
+        # Ten combinations of family proximity x option count (3-7), spread
+        # so each of the 10 levels gets a genuinely distinct step.
         return {
-            "far/opt3": 0.25,
-            "far/opt4": 0.40,
-            "near/opt3": 0.58,
-            "near/opt4": 0.72,
+            "far/opt3": 0.10,
+            "far/opt4": 0.20,
+            "near/opt3": 0.32,
+            "far/opt5": 0.40,
+            "near/opt4": 0.48,
+            "far/opt6": 0.56,
+            "near/opt5": 0.64,
+            "far/opt7": 0.72,
+            "near/opt6": 0.82,
+            "near/opt7": 0.94,
         }
 
     def _one(self, bucket: str) -> dict[str, Any]:

@@ -35,12 +35,20 @@ class MemoryGame(ChoiceGame):
     kind = "memory"    # a choice quiz, but the stimulus is masked after peek_ms
 
     def difficulty_buckets(self) -> dict[str, float]:
+        # Five memory loads (2-6 items; each category has 8, so 6 near
+        # distractors is the ceiling) x two distractor proximities give each
+        # of the 10 levels its own distinct step.
         return {
-            "n2/far": 0.20,
-            "n3/far": 0.40,
-            "n2/near": 0.55,
-            "n3/near": 0.75,
-            "n4/near": 0.90,
+            "n2/far": 0.08,
+            "n2/near": 0.18,
+            "n3/far": 0.28,
+            "n3/near": 0.38,
+            "n4/far": 0.47,
+            "n4/near": 0.57,
+            "n5/far": 0.67,
+            "n5/near": 0.77,
+            "n6/far": 0.87,
+            "n6/near": 0.97,
         }
 
     def _one(self, bucket: str) -> dict[str, Any]:

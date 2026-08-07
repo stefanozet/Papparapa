@@ -258,8 +258,8 @@ def test_pairs_play_through(auth_headers):
     ).json()
     activities = start["activities"]
     assert activities and all(a["kind"] == "choice" for a in activities)
-    # Each activity shows a single cue and 3–4 options (difficulty-dependent).
-    assert all(len(a["stimulus"]) == 1 and 3 <= len(a["options"]) <= 4 for a in activities)
+    # Each activity shows a single cue and 3-7 options (difficulty-dependent).
+    assert all(len(a["stimulus"]) == 1 and 3 <= len(a["options"]) <= 7 for a in activities)
 
     results = [{"id": a["id"], "answer": a["answer"]} for a in activities]
     finish = client.post(

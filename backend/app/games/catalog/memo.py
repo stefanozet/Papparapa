@@ -31,6 +31,10 @@ class MemoGame(Game):
     activities_per_level = 3  # boards are slow; the timer ends the game anyway
 
     def difficulty_buckets(self) -> dict[str, float]:
+        # Capped at 4 pairs (8 cards): the frontend lays the board out in a
+        # fixed 84px-wide column per pair and keys 1-9 address the cards, so
+        # a 5th pair (10 cards) would both overflow a phone screen and lose
+        # keyboard reachability. Levels 8-10 replay this hardest bucket.
         return {"pairs2": 0.22, "pairs3": 0.52, "pairs4": 0.82}
 
     def _one(self, bucket: str) -> dict[str, Any]:

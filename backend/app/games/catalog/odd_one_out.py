@@ -40,11 +40,19 @@ class OddOneOutGame(ChoiceGame):
     color = "#E8734A"
 
     def difficulty_buckets(self) -> dict[str, float]:
+        # Ten combinations of category proximity x option count (4-8), spread
+        # so each of the 10 levels gets a genuinely distinct step.
         return {
-            "far/opt4": 0.30,
-            "near/opt4": 0.52,
-            "far/opt6": 0.55,
-            "near/opt6": 0.78,
+            "far/opt4": 0.10,
+            "far/opt5": 0.20,
+            "near/opt4": 0.30,
+            "far/opt6": 0.38,
+            "near/opt5": 0.46,
+            "far/opt7": 0.54,
+            "near/opt6": 0.62,
+            "far/opt8": 0.70,
+            "near/opt7": 0.80,
+            "near/opt8": 0.92,
         }
 
     def _other_category(self, main: str, near: bool) -> str:

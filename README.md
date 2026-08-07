@@ -245,19 +245,29 @@ emette un batch di micro-attività per ogni livello (bucket più vicino alla
 difficoltà target del livello), così ogni micro-attività porta con sé il proprio
 `level`, `bucket` e `difficulty`.
 
-Quanto la generazione è procedurale dipende dal gioco:
+Quanto la generazione è procedurale dipende dal gioco. Ogni gioco espone ora
+(quasi) **10 bucket distinti**, uno per livello, tranne dove un vincolo fisico
+dell'interfaccia pone un tetto reale (vedi note):
 
-| Gioco | Procedurale? | Parametri che guidano la difficoltà |
-|-------|--------------|-------------------------------------|
-| **Sequenza** | ✅ pieno | tipo di motivo (`AB`…`ABCD`), n. opzioni |
-| **Intruso** | ✅ pieno | vicinanza tra categorie (near/far), n. opzioni (4/6) |
-| **Cosa va insieme?** | 🟡 parziale | coppie curate a mano, ma distrattori near/far e n. opzioni generati |
-| **Conta e abbina** | ✅ pieno | ampiezza del conteggio (2–3 a colpo d'occhio / 4–6 da contare), quantità sbagliate vicine (±1) o lontane |
-| **Stesso colore** | 🟡 parziale | oggetti curati a mano per colore, ma distrattori di colori vicini/lontani e n. opzioni generati |
-| **Memoria lampo** | ✅ pieno | n. oggetti da ricordare (2–4, con tempo di visione proporzionale), distrattori near/far |
-| **Memo delle coppie** | ✅ pieno | n. di coppie sul tabellone (2–4) |
-| **Ripeti il ritmo** | ✅ pieno | lunghezza della sequenza (2–5), n. di tamburi (3/4) |
-| **Labirinto** | ✅ pieno | dimensione della griglia (→ lunghezza percorso e vicoli ciechi) |
+| Gioco | Procedurale? | Bucket | Parametri che guidano la difficoltà |
+|-------|--------------|--------|--------------------------------------|
+| **Sequenza** | ✅ pieno | 10 | tipo di motivo (`AB`…`ABCDE`), n. opzioni (3–5) |
+| **Intruso** | ✅ pieno | 10 | vicinanza tra categorie (near/far), n. opzioni (4–8) |
+| **Cosa va insieme?** | 🟡 parziale | 10 | coppie curate a mano, ma distrattori near/far e n. opzioni (3–7) generati |
+| **Conta e abbina** | ✅ pieno | 10 | ampiezza del conteggio (2–3 a colpo d'occhio → 6–7 da contare), quantità sbagliate vicine (±1) o lontane |
+| **Stesso colore** | 🟡 parziale | 10 | oggetti curati a mano per colore, ma distrattori di colori vicini/lontani e n. opzioni (3–8 far, 3–6 near) generati |
+| **Memoria lampo** | ✅ pieno | 10 | n. oggetti da ricordare (2–6, con tempo di visione proporzionale), distrattori near/far |
+| **Memo delle coppie** | ✅ pieno | 3¹ | n. di coppie sul tabellone (2–4) |
+| **Ripeti il ritmo** | ✅ pieno | 10 | lunghezza della sequenza (2–8), n. di tamburi (3–6) |
+| **Labirinto** | ✅ pieno | 9² | dimensione della griglia (→ lunghezza percorso e vicoli ciechi) |
+
+¹ Fermo a 4 coppie (8 carte): il tabellone usa colonne a larghezza fissa (84px,
+una per coppia) e i tasti numerici `1`–`9` indirizzano le carte, quindi una
+5ª coppia (10 carte) sforerebbe sia lo schermo di un telefono sia la
+raggiungibilità da tastiera. I livelli 8–10 rigiocano il bucket più difficile.<br>
+² Fermo a 10 celle: oltre quella soglia la griglia (≥ 18px per cella) non
+entra più comodamente in uno schermo da telefono (vedi
+`frontend/js/games/maze.js`).
 
 **Score di difficoltà calibrato sulle prove.** Ogni risposta aggiorna, per
 bucket, i contatori `attempts`/`failures` (`models.ActivityStat`). Lo score
