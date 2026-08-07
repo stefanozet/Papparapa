@@ -18,9 +18,9 @@ from typing import Any
 from ..base import Game
 
 PAD_SETS = [
-    ["🥁", "🎺", "🎸", "🎹"],
-    ["🐶", "🐱", "🐸", "🐤"],
-    ["🔔", "🎷", "🪘", "🎻"],
+    ["🥁", "🎺", "🎸", "🎹", "🎻", "🪘"],
+    ["🐶", "🐱", "🐸", "🐤", "🐰", "🦁"],
+    ["🔔", "🎷", "🎤", "🪈", "🎼", "🪗"],
 ]
 
 
@@ -33,12 +33,19 @@ class SimonGame(Game):
     calibrated = True       # exact-sequence replay is a clean signal to learn from
 
     def difficulty_buckets(self) -> dict[str, float]:
+        # A staircase of sequence length x pad count (each pad set now has 6
+        # entries) gives each of the 10 levels its own distinct step.
         return {
-            "len2/pads3": 0.15,
-            "len3/pads3": 0.38,
-            "len3/pads4": 0.55,
-            "len4/pads4": 0.75,
-            "len5/pads4": 0.92,
+            "len2/pads3": 0.10,
+            "len3/pads3": 0.20,
+            "len3/pads4": 0.30,
+            "len4/pads4": 0.40,
+            "len4/pads5": 0.50,
+            "len5/pads5": 0.59,
+            "len5/pads6": 0.68,
+            "len6/pads6": 0.77,
+            "len7/pads6": 0.87,
+            "len8/pads6": 0.97,
         }
 
     def _one(self, bucket: str) -> dict[str, Any]:

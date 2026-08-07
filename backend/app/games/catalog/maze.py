@@ -18,8 +18,20 @@ from ..base import Game
 
 
 # Grid size (in cells) is the generation parameter; a bigger maze means a
-# longer path and more dead-ends, so size is the difficulty prior.
-SIZE_DIFFICULTY = {2: 0.15, 3: 0.35, 4: 0.55, 5: 0.75, 6: 0.90}
+# longer path and more dead-ends, so size is the difficulty prior. Capped at
+# 10 cells: the frontend renders each cell at >=18px, so a bigger board would
+# no longer fit comfortably on a phone screen (see frontend/js/games/maze.js).
+SIZE_DIFFICULTY = {
+    2: 0.08,
+    3: 0.19,
+    4: 0.30,
+    5: 0.41,
+    6: 0.52,
+    7: 0.63,
+    8: 0.74,
+    9: 0.85,
+    10: 0.96,
+}
 
 
 class MazeGame(Game):
