@@ -417,7 +417,7 @@ async function runGames(plan) {
       // renderer_url); a game the frontend can't render must not crash here.
       const module = await loadRenderer(start.game);
 
-      await playTutorial(start.game, module, start.tutorial);
+      await playIntro(start.game, module, start.tutorial, start.start_level);
       const result = await playGame(start.game, module, start.activities, total, start.start_level);
 
       const finish = await api.finish(start.session_id, {
@@ -440,8 +440,13 @@ async function runGames(plan) {
   await showFinalResult(total, gameOver);
 }
 
-/** Wordless animated demo, then a big "ready" button. */
-function playTutorial(game, module, tutorial) {
+/** Get-ready screen: the wordless animated demo, then a big "ready" button.
+ *
+ * The demo is the guide for a first-timer, so it only plays at the starting
+ * level: from level 2 on the child already knows this game and goes straight
+ * to the ready button (which still gates the start, timer included).
+ */
+function playIntro(game, module, tutorial, startLevel = 1) {
   return new Promise((resolve) => {
     showScreen((screen) => {
       screen.classList.add("game-screen");
@@ -455,13 +460,16 @@ function playTutorial(game, module, tutorial) {
       stage.id = "stage";
       screen.appendChild(stage);
 
-      module.renderTutorial(stage, tutorial, () => {
+      const ready = () => {
         const go = el("button", "btn-huge", { textContent: "👍" });
         go.style.margin = "0 auto 30px";
         const off = confirmKey(() => { off(); resolve(); });   // Space/Enter starts
         go.onclick = () => { off(); resolve(); };
         screen.appendChild(go);
-      });
+      };
+
+      if (startLevel > 1) ready();
+      else module.renderTutorial(stage, tutorial, ready);
     });
   });
 }

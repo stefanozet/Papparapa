@@ -34,8 +34,10 @@ partita finisce.**
   o invio** confermano e vanno avanti (anche su tutorial e schermate di
   risultato); nel memo girano la carta e nel ritmo suonano il tamburo
   direttamente; nel labirinto si usano le frecce. Su touch basta toccare.
-- **Tutorial visuale animato** prima di ogni gioco (una manina 👆 indica la
-  risposta giusta; nel labirinto il topo cammina da solo fino al formaggio).
+- **Tutorial visuale animato** prima di un gioco, ma **solo al livello
+  iniziale** (una manina 👆 indica la risposta giusta; nel labirinto il topo
+  cammina da solo fino al formaggio). Chi ha già superato il livello 1 di
+  quel gioco trova subito il pulsante 👍 per partire, senza rivedere la guida.
 - **Suoni ed effetti**: effetti sonori sintetizzati con la Web Audio API
   (nessun file audio): jingle per risposta esatta, "wah-wah" gentile per
   l'errore, note pentatoniche sui tamburi, fanfara sui risultati, razzo di
@@ -68,7 +70,7 @@ il tempo scorre o si raggiungono i 3 errori.
 | **Completa la sequenza** | 🔁 | Vengono mostrati alcuni oggetti che formano un motivo (es. 🔴🟡🔴🟡❓); si sceglie tra tre l'oggetto che continua la sequenza. |
 | **Trova l'intruso** | 🔍 | Quattro oggetti: tre della stessa categoria e uno diverso; si tocca l'intruso. |
 | **Cosa va insieme?** | 🧩 | Viene mostrato un oggetto (es. 🐝); si sceglie tra tre quello che gli va insieme (🍯). Associazioni logiche di tutti i giorni. |
-| **Conta e abbina** | 🔢 | Viene mostrato un gruppo di oggetti (es. 🍎🍎🍎); si tocca, tra gruppi di un altro oggetto, quello con la **stessa quantità**. |
+| **Conta e abbina** | 🔢 | Viene mostrato un gruppo di oggetti (es. 🍎🍎🍎); si tocca, tra tre gruppi di altri oggetti, quello con la **stessa quantità**. Salendo di livello i gruppi crescono e i simboli smettono di aiutare (uno diverso per ogni opzione, poi mischiati dentro i gruppi), finché gli oggetti vengono anche distanziati: si può solo contare. |
 | **Stesso colore** | 🎨 | Viene mostrato un pallino colorato (es. 🔴); si tocca, tra le opzioni, l'oggetto dello **stesso colore** (🍓). |
 | **Memoria lampo** | 🧠 | Alcuni oggetti appaiono per qualche secondo 👀, poi si coprono con ❓; si tocca, tra le opzioni, l'oggetto che **c'era**. |
 | **Memo delle coppie** | 🃏 | Il memo classico: carte coperte, se ne girano due alla volta finché si trovano **tutte le coppie**. Ogni tabellone concede tanti errori quante sono le sue coppie (tessere ÷ 2), azzerati a ogni nuovo tabellone. |
@@ -254,7 +256,7 @@ dell'interfaccia pone un tetto reale (vedi note):
 | **Sequenza** | ✅ pieno | 10 | tipo di motivo (`AB`…`ABCDE`), n. opzioni (3–5) |
 | **Intruso** | ✅ pieno | 10 | vicinanza tra categorie (near/far), n. opzioni (4–8) |
 | **Cosa va insieme?** | 🟡 parziale | 10 | coppie curate a mano, ma distrattori near/far e n. opzioni (3–7) generati |
-| **Conta e abbina** | ✅ pieno | 10 | ampiezza del conteggio (2–3 a colpo d'occhio → 6–7 da contare), quantità sbagliate vicine (±1) o lontane |
+| **Conta e abbina** | ✅ pieno | 10 | scala esplicita (`count.LADDER`): ampiezza del gruppo (fino a 3 → fino a 8), simboli condivisi → uno per opzione → mischiati dentro le opzioni → mischiati anche nel gruppo da indovinare, infine spazi tra gli oggetti |
 | **Stesso colore** | 🟡 parziale | 10 | oggetti curati a mano per colore, ma distrattori di colori vicini/lontani e n. opzioni (3–8 far, 3–6 near) generati |
 | **Memoria lampo** | ✅ pieno | 10 | n. oggetti da ricordare (2–6, con tempo di visione proporzionale), distrattori near/far |
 | **Memo delle coppie** | ✅ pieno | 3¹ | n. di coppie sul tabellone (2–4) |

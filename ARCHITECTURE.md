@@ -196,7 +196,9 @@ templating — manipolazione diretta del DOM.
   (rispecchia `levels.py`, poi validato dal server a fine partita).
 - **`app.js`** — orchestrazione: schermate (login, profili, menu, tutorial,
   partita, risultati, trofei, classifica) e la sequenza `runGames()` che
-  incatena i giochi pianificati dal backend.
+  incatena i giochi pianificati dal backend. Prima di ogni gioco `playIntro()`
+  mostra la schermata «pronti?»: il tutorial animato parte solo se
+  `start_level === 1`, altrimenti si va dritti al pulsante di avvio.
 - **`games/*.js`** — un renderer per ogni `kind` di attività (`choice`,
   `memory`, `memo`, `simon`, `maze`); caricati **dinamicamente** in base al
   `kind`/`renderer_url` restituito dal backend, così un nuovo gioco che

@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import mailer, models, security  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
 from app.games import GAMES  # noqa: E402
+from app.games.catalog import count as count_game  # noqa: E402
 from app.main import app  # noqa: E402
 
 client = TestClient(app)
@@ -271,15 +272,66 @@ def test_pairs_play_through(auth_headers):
     assert finish["score"] >= len(activities) * 10
 
 
+def _count_objects(group) -> list[str]:
+    """The objects of a counting group, without the blanks of the top levels
+    (single-codepoint emojis, so a string can be walked character by character)."""
+    return [s for s in group if s != count_game.GAP]
+
+
 def test_count_correct_option_matches_the_quantity():
-    """Exactly one option shows as many symbols as the cue — the answer."""
+    """Exactly one option shows as many objects as the cue — the answer."""
     game = GAMES["count"]
     for act in game.generate():
-        n = len(act["stimulus"])
-        assert len(set(act["stimulus"])) == 1          # one object type to count
-        sizes = [len(opt) for opt in act["options"]]   # single-codepoint emojis
+        n = len(_count_objects(act["stimulus"]))
+        sizes = [len(_count_objects(opt)) for opt in act["options"]]
         assert sizes[act["answer"]] == n
         assert sizes.count(n) == 1                     # every distractor differs
+        # The cue's symbols never reappear among the options: only the amount
+        # can be matched, never the look of the objects.
+        shown = set(_count_objects(act["stimulus"]))
+        for opt in act["options"]:
+            assert shown.isdisjoint(_count_objects(opt))
+
+
+def test_count_levels_walk_the_ladder():
+    """The ten levels are the ladder of ``count.LADDER``: groups grow, then the
+    symbols stop helping, then the objects get spaced out."""
+    game = GAMES["count"]
+    by_level: dict[int, list] = {}
+    for act in game.generate():
+        by_level.setdefault(act["level"], []).append(act)
+    assert set(by_level) == set(range(1, 11))
+
+    tops = {1: 3, 2: 4, 3: 5, 4: 6, 5: 6, 6: 7, 7: 7, 8: 7, 9: 7, 10: 8}
+    for level, acts in by_level.items():
+        for act in acts:
+            groups = [_count_objects(act["stimulus"])] + [
+                _count_objects(o) for o in act["options"]
+            ]
+            for group in groups:
+                assert 1 <= len(group) <= tops[level], (level, group)
+
+            cue = _count_objects(act["stimulus"])
+            per_option = [set(_count_objects(o)) for o in act["options"]]
+
+            # 1-4: every option shares one and the same symbol.
+            if level <= 4:
+                assert len(set.union(*per_option)) == 1, level
+            # 5+: every option has its own symbols, never another option's.
+            else:
+                for i, symbols in enumerate(per_option):
+                    for other in per_option[i + 1:]:
+                        assert symbols.isdisjoint(other), level
+            # 1-6: an option is one symbol repeated; 7+: it mixes two.
+            for group in (_count_objects(o) for o in act["options"]):
+                expected = 2 if level >= 7 and len(group) > 1 else 1
+                assert len(set(group)) == expected, level
+            # 8+: the cue mixes its symbols too.
+            assert len(set(cue)) == (2 if level >= 8 and len(cue) > 1 else 1), level
+            # 9+: blanks break up every group of more than one object.
+            for group in [act["stimulus"]] + list(act["options"]):
+                spaced = count_game.GAP in group
+                assert spaced == (level >= 9 and len(_count_objects(group)) > 1), level
 
 
 def test_memory_answer_was_shown_and_distractors_were_not():

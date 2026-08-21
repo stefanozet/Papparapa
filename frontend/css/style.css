@@ -171,8 +171,11 @@ form { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width:
 .option.wrong { background: #ffc2b8; animation: shake .4s; }
 .option.hint { outline: 5px solid var(--accent); transform: scale(1.05); }
 
-/* Group options (counting game): several small symbols in one button. */
-.option.multi { width: 118px; }
+/* Group options (counting game): several small symbols in one button.
+   Groups can reach 8 objects with blanks between them, so the button grows
+   past the square size instead of spilling over; the flex row stretches the
+   others to match. */
+.option.multi { width: 118px; height: auto; min-height: 96px; padding: 8px 6px; }
 .option.multi .glyph {
   font-size: 1.5rem; line-height: 1.35; word-break: break-all;
   text-align: center; max-width: 98px;
