@@ -38,7 +38,7 @@ Papparapa/
 │   │   ├── mailer.py      # invio email (verifica/reset), stdlib smtplib, fallback a log in dev
 │   │   ├── routers/       # auth.py, profiles.py, games.py — endpoint HTTP
 │   │   └── games/         # motore dei giochi, indipendente da FastAPI/HTTP
-│   └── tests/test_api.py  # test end-to-end via TestClient
+│   └── tests/             # test end-to-end via TestClient (test_api.py, test_age5.py)
 └── frontend/
     ├── index.html          # shell SPA (un solo <div id="app">)
     ├── css/style.css
