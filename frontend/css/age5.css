@@ -1,0 +1,69 @@
+/* Games of the "5 anni" section: disguised pictures, slots, baskets, boards. */
+
+/* ---------- Home entry ---------- */
+.play-row { display: flex; justify-content: center; gap: 34px; }
+.btn-huge.age5 { background: #F2A541; }
+
+/* ---------- Disguised pictures (choice with a "look") ---------- */
+.look-shadow .token, .look-shadow .glyph { filter: brightness(0); opacity: .82; }
+.look-half-left .token, .look-half-left .glyph { clip-path: inset(0 50% 0 0); }
+.look-half-right .token, .look-half-right .glyph { clip-path: inset(0 0 0 50%); }
+.look-half-top .token, .look-half-top .glyph { clip-path: inset(-10% 0 50% 0); }
+.look-half-bottom .token, .look-half-bottom .glyph { clip-path: inset(50% 0 -10% 0); }
+.stimulus[class*="look-"] .token { font-size: 4.6rem; }
+/* The right answer drops the disguise. */
+.options[class*="look-"] .option.correct .glyph { filter: none; opacity: 1; clip-path: none; }
+
+/* ---------- Order: slots to fill, sized like what goes in them ---------- */
+/* Slots are drawn a bit smaller than the objects, so six fit one row. */
+.stimulus.slots { min-height: 84px; gap: 7px; flex-wrap: nowrap; }
+.slot {
+  width: var(--size); height: var(--size);
+  font-size: calc(var(--size) * .8); line-height: 1; display: grid; place-items: center;
+  border: 3px dashed #cfc6ba; border-radius: 28%;
+}
+.slot.filled { border-color: transparent; animation: pop .3s; }
+.option.used { opacity: .25; box-shadow: none; }
+
+/* ---------- Sort: baskets ---------- */
+.sort-item.enter { animation: sortIn .3s ease-out; }
+.stimulus .sort-item { font-size: 4rem; }
+@keyframes sortIn { from { transform: translateY(-26px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.sort-dots { display: flex; gap: 8px; margin-top: -12px; }
+.sort-dots span { width: 11px; height: 11px; border-radius: 50%; background: #ddd2c5; }
+.sort-dots .done { background: var(--accent); }
+.option.basket {
+  width: 142px; height: 168px; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start; padding: 16px 6px 8px; line-height: 1;
+}
+.basket-label { font-size: 1.9rem; }
+.basket-face { font-size: 3.2rem; margin-top: 6px; }
+.basket-content { font-size: 1.15rem; min-height: 1.3rem; margin-top: 6px; }
+
+/* ---------- Copy: model and empty board ---------- */
+.copy-board {
+  --cell: 82px;
+  display: grid; grid-template-columns: repeat(var(--side), var(--cell)); gap: 8px;
+}
+.copy-board.model {
+  --cell: 46px;
+  gap: 5px; background: #fff; padding: 10px; border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.copy-cell {
+  position: relative; width: var(--cell); height: var(--cell); padding: 0;
+  display: grid; place-items: center; border-radius: 16px; line-height: 1;
+  background: #fff; font-size: 2.7rem; box-shadow: var(--shadow);
+}
+.model .copy-cell { background: #f3ece3; font-size: 1.7rem; box-shadow: none; border-radius: 10px; }
+.copy-cell .num {
+  position: absolute; top: 5px; left: 9px; font-size: .85rem; font-weight: 800;
+  opacity: .4; color: var(--ink);
+}
+.copy-cell.placed { background: #b8f0c8; animation: pop .3s; }
+.copy-cell.wrong { background: #ffc2b8; animation: shake .4s; }
+.copy-cell.hint { outline: 5px solid var(--accent); }
+.copy-hand { font-size: 3rem; line-height: 1; animation: pop 1.6s ease-in-out infinite; }
+.activity:has(.copy-board) { gap: 16px; }
+
+/* ---------- Section page ---------- */
+.section-body { margin: 0 -20px -20px; padding: 6px 20px 70px; }

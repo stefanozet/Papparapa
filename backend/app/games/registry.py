@@ -18,7 +18,7 @@ from pathlib import Path
 
 from ..config import FRONTEND_DIR
 from . import catalog
-from .base import Game
+from .base import SECTIONS, Game
 
 _REQUIRED_ATTRS = ("key", "name", "icon", "color", "kind")
 _CATALOG_DIR = Path(catalog.__path__[0]).resolve()
@@ -63,6 +63,11 @@ def _validate(cls: type[Game], renderer: Path | None) -> None:
         raise RuntimeError(
             f"Game {cls.__module__}.{cls.__name__} is missing required "
             f"attribute(s): {', '.join(missing)}"
+        )
+    if cls.section not in SECTIONS:
+        raise RuntimeError(
+            f"Game '{cls.key}' uses unknown section '{cls.section}' "
+            f"(expected one of: {', '.join(SECTIONS)})"
         )
     # When the frontend is deployed elsewhere the base kinds can't be checked
     # from here; validate only against a locally present frontend/js/games/.

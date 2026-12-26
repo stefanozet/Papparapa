@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..database import get_db
 from ..games import GAMES
+from ..games.base import MAIN_SECTION, SECTIONS
 from ..games.difficulty import blend, stars
 from ..games.levels import LEVEL_MAX
 from ..games.planner import plan_run
@@ -134,6 +135,7 @@ def game_asset(key: str, asset: str):
 @router.get("/runs/plan")
 def plan_full_run(
     child_id: int,
+    section: str = MAIN_SECTION,
     parent: models.Parent = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ):
@@ -142,7 +144,10 @@ def plan_full_run(
     The order comes from the calibrated difficulty (easy first, with a little
     randomness); the closing entries re-propose the easiest games in a harder
     mode via ``level_delta`` — see ``games/planner.py`` for the policy.
+    Each menu ``section`` has its own partita, made of its games only.
     """
+    if section not in SECTIONS:
+        raise HTTPException(404, "Unknown section")
     child = db.get(models.ChildProfile, child_id)
     if child is None or child.parent_id != parent.id:
         raise HTTPException(404, "Child profile not found")
@@ -152,7 +157,7 @@ def plan_full_run(
     difficulties = {
         key: r["difficulty"]
         for key, r in report.items()
-        if not GAMES[key].advanced
+        if not GAMES[key].advanced and GAMES[key].section == section
     }
     return {"plan": plan_run(difficulties)}
 

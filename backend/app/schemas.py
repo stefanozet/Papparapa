@@ -71,6 +71,7 @@ class GameMeta(BaseModel):
     kind: str                   # interaction the frontend renders (choice, maze, ...)
     renderer_url: str | None = None  # set → the game bundles its own renderer.js
     advanced: bool = False      # own menu page; score outside ⭐ totals/leaderboard
+    section: str = "main"       # menu page the game belongs to ("main", "age5")
     self_scored: bool = False   # the game awards its own points (no hearts/levels)
     timed: bool
     duration_seconds: int

@@ -1,23 +1,17 @@
 """End-to-end API tests covering the full player journey."""
 from __future__ import annotations
 
-import os
-import tempfile
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-# Use a throwaway database file per test session.
-_db_fd, _db_path = tempfile.mkstemp(suffix=".db")
-os.environ["PAPPARAPA_DATABASE_URL"] = f"sqlite:///{_db_path}"
+from fastapi.testclient import TestClient
 
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app import mailer, models, security  # noqa: E402
-from app.database import SessionLocal  # noqa: E402
-from app.games import GAMES  # noqa: E402
-from app.games.catalog import count as count_game  # noqa: E402
-from app.main import app  # noqa: E402
+from app import mailer, models, security
+from app.database import SessionLocal
+from app.games import GAMES
+from app.games.catalog import count as count_game
+from app.main import app
 
 client = TestClient(app)
 
@@ -608,9 +602,9 @@ def test_run_plan_endpoint(auth_headers):
         f"/api/runs/plan?child_id={child['id']}", headers=auth_headers
     ).json()["plan"]
 
-    # Every base game is proposed once (advanced games stay out of the
-    # partita), then the harder re-proposals close the run.
-    base = {k for k, g in GAMES.items() if not g.advanced}
+    # Every home-menu game is proposed once (advanced games and the other
+    # sections stay out of this partita), then the harder re-proposals close it.
+    base = {k for k, g in GAMES.items() if not g.advanced and g.section == "main"}
     keys = [e["key"] for e in plan]
     assert set(keys[: len(base)]) == base
     assert all(e["level_delta"] == 0 for e in plan[: len(base)])

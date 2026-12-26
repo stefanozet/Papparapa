@@ -263,23 +263,16 @@ function showHome() {
 
     // A full partita follows the server's plan: easy games first, and the
     // easiest ones come back at the end in a harder mode (level_delta > 0).
-    const play = el("button", "btn-huge", { textContent: "▶️", title: "Gioca tutto" });
-    play.onclick = async () => {
-      try { runGames((await api.planRun(currentChild.id)).plan); }
-      catch (ex) { showError(ex, showHome); }
-    };
-    const playWrap = el("div", "center");
-    playWrap.style.gap = "8px";
-    playWrap.append(play, el("p", "subtitle", { textContent: "Gioca!" }));
-    screen.appendChild(playWrap);
-
-    const grid = el("div", "grid");
-    grid.style.gridTemplateColumns = "repeat(3, 1fr)";
-    grid.style.marginTop = "18px";
-    catalogue.games.filter((g) => !g.advanced).forEach((g) => {
-      grid.appendChild(gameCard(g));
-    });
-    screen.appendChild(grid);
+    const row = el("div", "play-row");
+    row.appendChild(playAllButton("main", showHome));
+    // Next to it, the page with the games for 5-year-olds (an open hand: five).
+    if (sectionGames("age5").length) {
+      const age5 = el("button", "btn-huge age5", { textContent: "🖐️", title: "5 anni" });
+      age5.onclick = showAge5;
+      row.appendChild(captioned(age5, "5 anni"));
+    }
+    screen.appendChild(row);
+    screen.appendChild(gameGrid(sectionGames("main"), showHome));
 
     const links = el("div", "bottom-links");
     const trophy = el("div", "btn ghost", { textContent: "🏆 I miei punti" });
@@ -296,12 +289,41 @@ function showHome() {
   });
 }
 
-function gameCard(g) {
+const sectionGames = (section) =>
+  catalogue.games.filter((g) => !g.advanced && g.section === section);
+
+function captioned(button, caption) {
+  const wrap = el("div", "center");
+  wrap.style.gap = "8px";
+  wrap.append(button, el("p", "subtitle", { textContent: caption }));
+  return wrap;
+}
+
+/** The big ▶️: a full partita made of one section's games. */
+function playAllButton(section, onDone) {
+  const play = el("button", "btn-huge", { textContent: "▶️", title: "Gioca tutto" });
+  play.onclick = async () => {
+    try { runGames((await api.planRun(currentChild.id, section)).plan, onDone); }
+    catch (ex) { showError(ex, onDone); }
+  };
+  return captioned(play, "Gioca!");
+}
+
+function gameGrid(games, onDone) {
+  const grid = el("div", "grid");
+  grid.style.gridTemplateColumns = "repeat(3, 1fr)";
+  grid.style.marginTop = "18px";
+  games.forEach((g) => grid.appendChild(gameCard(g, onDone)));
+  return grid;
+}
+
+/** `onDone` is the menu page to go back to when the partita is over. */
+function gameCard(g, onDone) {
   const card = el("div", "game-card");
   card.style.setProperty("--accent", g.color);
   card.append(el("div", "face", { textContent: g.icon }));
   if (g.stars) card.append(el("div", "diff", { textContent: "🔥".repeat(g.stars) }));
-  card.onclick = () => runGames([{ key: g.key }]);
+  card.onclick = () => runGames([{ key: g.key }], onDone);
   return card;
 }
 
@@ -311,13 +333,23 @@ function showAdvanced() {
   showScreen((screen) => {
     screen.appendChild(topbar({ onBack: showHome }));
     screen.appendChild(el("p", "subtitle", { textContent: "🧪 Giochi avanzati" }));
-    const grid = el("div", "grid");
-    grid.style.gridTemplateColumns = "repeat(3, 1fr)";
-    grid.style.marginTop = "18px";
-    catalogue.games.filter((g) => g.advanced).forEach((g) => {
-      grid.appendChild(gameCard(g));
-    });
-    screen.appendChild(grid);
+    screen.appendChild(gameGrid(catalogue.games.filter((g) => g.advanced), showAdvanced));
+  });
+}
+
+/** Games for 5-year-olds: same rules and ⭐ as the home, their own partita. */
+function showAge5() {
+  setTheme("#F2A541");
+  showScreen((screen) => {
+    const bar = topbar({ onBack: showHome });
+    bar.append(el("div", "spacer"), el("div", "who", { textContent: "🖐️ " + currentChild.avatar }));
+    screen.appendChild(bar);
+    const row = el("div", "play-row");
+    row.appendChild(playAllButton("age5", showAge5));
+    // More cards than a phone can show: the topbar stays, the rest scrolls.
+    const body = el("div", "scroll-area section-body");
+    body.append(row, gameGrid(sectionGames("age5"), showAge5));
+    screen.appendChild(body);
   });
 }
 
@@ -405,7 +437,7 @@ async function showLeaderboard() {
 // --------------------------------------------------------------------------- //
 // Playing a run of one or more games
 // --------------------------------------------------------------------------- //
-async function runGames(plan) {
+async function runGames(plan, onDone = showHome) {
   let total = 0;
   let gameOver = false;
   try {
@@ -435,9 +467,9 @@ async function runGames(plan) {
       await showGameResult(start.game, finish, i < plan.length - 1);
     }
   } catch (ex) {
-    return showError(ex, showHome);
+    return showError(ex, onDone);
   }
-  await showFinalResult(total, gameOver);
+  await showFinalResult(total, gameOver, onDone);
 }
 
 /** Get-ready screen: the wordless animated demo, then a big "ready" button.
@@ -521,7 +553,7 @@ function showGameResult(game, finish, more) {
   });
 }
 
-async function showFinalResult(total, gameOver) {
+async function showFinalResult(total, gameOver, onDone) {
   // A partita that ended on the third mistake still celebrates the points won,
   // just a little more gently (no confetti, a friendly face instead of a cup).
   if (gameOver) sfx.gameOver();
@@ -535,9 +567,9 @@ async function showFinalResult(total, gameOver) {
       el("div", "big-score", { textContent: "⭐ " + total }),
       el("p", "subtitle", { textContent: currentChild.avatar })
     );
-    const off = confirmKey(() => { off(); showHome(); });
+    const off = confirmKey(() => { off(); onDone(); });
     const again = el("button", "btn-huge", { textContent: "🔁" });
-    again.onclick = () => { off(); showHome(); };
+    again.onclick = () => { off(); onDone(); };
     screen.appendChild(again);
     const home = el("div", "btn ghost", { textContent: "🏠" });
     home.onclick = () => { off(); showHome(); };

@@ -47,7 +47,9 @@ export const api = {
   stats(childId) { return this.req(`/profiles/${childId}/stats`); },
   leaderboard() { return this.req("/leaderboard"); },
   games() { return this.req("/games", { auth: false }); },
-  planRun(childId) { return this.req(`/runs/plan?child_id=${childId}`); },
+  planRun(childId, section = "main") {
+    return this.req(`/runs/plan?child_id=${childId}&section=${section}`);
+  },
   start(key, childId, levelDelta = 0) {
     return this.req(
       `/games/${key}/start?child_id=${childId}&level_delta=${levelDelta}`,
