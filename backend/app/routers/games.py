@@ -13,7 +13,7 @@ from ..games import GAMES
 from ..games.base import MAIN_SECTION, SECTIONS
 from ..games.difficulty import blend, stars
 from ..games.levels import LEVEL_MAX
-from ..games.planner import plan_run
+from ..games.planner import SHORT_RUNS, plan_run
 from ..security import get_current_parent
 
 router = APIRouter(tags=["games"])
@@ -144,7 +144,8 @@ def plan_full_run(
     The order comes from the calibrated difficulty (easy first, with a little
     randomness); the closing entries re-propose the easiest games in a harder
     mode via ``level_delta`` — see ``games/planner.py`` for the policy.
-    Each menu ``section`` has its own partita, made of its games only.
+    Each menu ``section`` has its own partita, made of its games only;
+    some are a short random draw (``SHORT_RUNS``).
     """
     if section not in SECTIONS:
         raise HTTPException(404, "Unknown section")
@@ -159,7 +160,7 @@ def plan_full_run(
         for key, r in report.items()
         if not GAMES[key].advanced and GAMES[key].section == section
     }
-    return {"plan": plan_run(difficulties)}
+    return {"plan": plan_run(difficulties, size=SHORT_RUNS.get(section))}
 
 
 @router.get("/games/difficulty")

@@ -28,7 +28,7 @@ partita finisce.**
   i primi tre e la propria riga evidenziata. Entrambe le pagine scorrono se la
   lista esce dallo schermo, con il pulsante per tornare indietro sempre in alto.
 - **Sezione 🖐️ 5 anni**: dalla home si apre una pagina con dodici giochi pensati
-  per i bambini di 5 anni, con la propria partita completa ▶️. Le regole sono le
+  per i bambini di 5 anni, con la propria partita ▶️ di **5 giochi a caso**. Le regole sono le
   stesse (niente testo, 3 errori, 10 livelli, stelle in classifica).
 - **Timer di 15 secondi per ogni gioco**: ogni gioco dura **15 secondi** (barra
   che scorre). In quel tempo si accumulano punti; allo scadere si passa al gioco
@@ -230,7 +230,8 @@ in breve:
    (timer/cuori/punteggio) è condiviso.
 
 Per mettere un gioco nella pagina "5 anni" basta `section = AGE5_SECTION`
-(da `base.py`): ogni sezione ha la propria partita completa.
+(da `base.py`): ogni sezione ha la propria partita completa (quella dei
+"5 anni" è un'estrazione di 5 giochi, vedi `SHORT_RUNS` in `planner.py`).
 
 L'ordine della partita completa non è più una lista fissa: lo decide il
 **planner** (`backend/app/games/planner.py`) a partire dalla difficoltà

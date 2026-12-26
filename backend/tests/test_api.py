@@ -592,6 +592,21 @@ def test_planner_orders_easy_first_and_replays_harder():
     assert all(e["level_delta"] == REPLAY_LEVEL_DELTA for e in tail)
 
 
+def test_planner_short_run_is_a_random_draw_easy_first():
+    import random
+
+    from app.games.planner import plan_run
+
+    diffs = {f"g{i}": i / 2 for i in range(6)}      # gaps wider than the jitter
+    plan = plan_run(diffs, random.Random(1), size=3)
+    keys = [e["key"] for e in plan]
+    assert len(set(keys)) == len(keys) == 3
+    assert keys == sorted(keys)                     # easiest first
+    assert all(e["level_delta"] == 0 for e in plan)
+    # Asking for more games than there are proposes each of them once.
+    assert len(plan_run(diffs, size=99)) == 6
+
+
 def test_run_plan_endpoint(auth_headers):
     assert client.get("/api/runs/plan?child_id=1").status_code in (401, 403)
 
