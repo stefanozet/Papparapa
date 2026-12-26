@@ -23,6 +23,7 @@ class MioGioco(ChoiceGame):
     # --- attributi opzionali (default in base.py) ------------------------
     # timed = True                duration_seconds = 15
     # activities_per_level = 8    max_errors = 3
+    # section = "main"            ("age5" → pagina "5 anni", con la sua partita)
     # calibrated = False          (True se ogni risposta è un segnale pulito)
 
     # --- metodi obbligatori ----------------------------------------------
@@ -59,6 +60,12 @@ Il `kind` dice al frontend **come si gioca** l'attività. Due strade:
    | `memo`   | carte coperte, trova le coppie                       |
    | `simon`  | guarda la sequenza 👀, poi ripetila 👆               |
    | `maze`   | porta il topo al formaggio                           |
+   | `order`  | tocca gli oggetti nell'ordine delle caselle          |
+   | `sort`   | un oggetto alla volta nella cesta giusta             |
+   | `copy`   | rimetti gli oggetti dove li mostra il modello        |
+
+   Un `choice` può anche travestire le figure con `stimulus_look` /
+   `options_look`: `shadow` (ombra) o `half-left|right|top|bottom` (metà).
 
 2. **Renderer proprio** — il gioco è una cartella e porta con sé la sua
    dinamica (esempio reale: `entangled/`):

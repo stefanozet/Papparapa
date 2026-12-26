@@ -11,6 +11,9 @@ import { burstFrom, clear, el, popFeedback, wait } from "../ui.js";
 const SEGMENTER = typeof Intl !== "undefined" && Intl.Segmenter
   ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
   : null;
+// A side of the board can disguise its pictures (black shadows, half pictures):
+// the look is only a CSS class, the glyphs underneath stay the real ones.
+const withLook = (cls, look) => (look ? `${cls} look-${look}` : cls);
 const glyphCount = (t) => (SEGMENTER ? [...SEGMENTER.segment(t)] : [...t]).length;
 
 function buildBoard(stage, activity) {
@@ -18,12 +21,12 @@ function buildBoard(stage, activity) {
   const wrap = el("div", "activity choice");
 
   if (activity.stimulus && activity.stimulus.length) {
-    const s = el("div", "stimulus");
+    const s = el("div", withLook("stimulus", activity.stimulus_look));
     activity.stimulus.forEach((t) => s.appendChild(el("span", "token", { textContent: t })));
     wrap.appendChild(s);
   }
 
-  const opts = el("div", "options");
+  const opts = el("div", withLook("options", activity.options_look));
   activity.options.forEach((t, i) => {
     const btn = el("button", glyphCount(t) > 1 ? "option multi" : "option", { type: "button" });
     btn.append(

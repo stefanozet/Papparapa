@@ -27,6 +27,9 @@ partita finisce.**
   generale** di tutti i giocatori (`GET /api/leaderboard`): medaglie 🥇🥈🥉 per
   i primi tre e la propria riga evidenziata. Entrambe le pagine scorrono se la
   lista esce dallo schermo, con il pulsante per tornare indietro sempre in alto.
+- **Sezione 🖐️ 5 anni**: dalla home si apre una pagina con sei giochi pensati
+  per i bambini di 5 anni, con la propria partita completa ▶️. Le regole sono le
+  stesse (niente testo, 3 errori, 10 livelli, stelle in classifica).
 - **Timer di 15 secondi per ogni gioco**: ogni gioco dura **15 secondi** (barra
   che scorre). In quel tempo si accumulano punti; allo scadere si passa al gioco
   successivo. Si può comunque finire prima al terzo errore.
@@ -76,6 +79,21 @@ il tempo scorre o si raggiungono i 3 errori.
 | **Memo delle coppie** | 🃏 | Il memo classico: carte coperte, se ne girano due alla volta finché si trovano **tutte le coppie**. Ogni tabellone concede tanti errori quante sono le sue coppie (tessere ÷ 2), azzerati a ogni nuovo tabellone. |
 | **Ripeti il ritmo** | 🥁 | I tamburi si illuminano in sequenza 👀; poi si ripete la sequenza toccandoli **nello stesso ordine** 👆. Un tocco sbagliato costa una vita. |
 | **Il topo e il formaggio** | 🧀 | Un labirinto: si guida il topo 🐭 fino al formaggio con il d-pad, le frecce o lo swipe. Sbattere contro un muro costa una vita. |
+
+### 🖐️ Sezione "5 anni"
+
+Stesse regole degli altri giochi, ma la scala dei 10 livelli resta tutta alla
+portata di un bambino di 5 anni: anche il livello 10 non chiede di leggere,
+fare calcoli o ricordare lunghe sequenze.
+
+| Gioco | Icona | Micro-attività | Cosa cresce con i livelli |
+|-------|-------|----------------|---------------------------|
+| **Di chi è l'ombra?** | 🔦 | Si abbina una figura alla sua ombra. | N. opzioni (2–5), figure simili, poi sono le opzioni a essere ombre. |
+| **L'altra metà** | 🌓 | Si vede mezza figura; si tocca la metà che la completa. | N. opzioni (2–6), figure simili, taglio orizzontale. |
+| **Il coccodrillo affamato** | 🐊 | Il coccodrillo vuole il gruppo con **più** oggetti. | Quantità (fino a 9), differenza (3 → 1), n. gruppi (2–4), oggetti diversi. |
+| **Dal più piccolo al più grande** | 🐘 | Si toccano gli oggetti nell'ordine disegnato dalle caselle vuote. | N. oggetti (2–6), dimensioni più vicine, ordine inverso. |
+| **Nelle ceste** | 🧺 | Un oggetto alla volta va nella cesta della sua categoria. | N. ceste (2–4), n. oggetti (3–6), categorie vicine. |
+| **Copia il disegno** | 🧱 | Si rimettono gli oggetti al posto indicato dal modello. | Griglia (2×2 → 3×3), n. oggetti (1–6), oggetti diversi. |
 
 ## 🚀 Avvio rapido
 
@@ -204,6 +222,9 @@ in breve:
    (`catalog/mio_gioco/`) con dentro il proprio `renderer.js`, servito dal
    backend e importato dal frontend senza toccare nient'altro. Il motore
    (timer/cuori/punteggio) è condiviso.
+
+Per mettere un gioco nella pagina "5 anni" basta `section = AGE5_SECTION`
+(da `base.py`): ogni sezione ha la propria partita completa.
 
 L'ordine della partita completa non è più una lista fissa: lo decide il
 **planner** (`backend/app/games/planner.py`) a partire dalla difficoltà

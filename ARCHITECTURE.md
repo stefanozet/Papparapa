@@ -94,6 +94,9 @@ Il cuore architetturale del progetto è pensato per l'estendibilità:
   "a cartella" (es. `entangled/`) può portarsi dietro un `renderer.js`
   proprio, servito dal backend tramite `GET /api/games/{key}/{asset}` (con
   validazione anti path-traversal) e caricato dinamicamente dal frontend.
+- **Sezioni** — `Game.section` (`base.SECTIONS`) dice in quale pagina del menù
+  vive un gioco: `main` è la home, `age5` la pagina "5 anni". Ogni sezione ha
+  la propria partita; punti, livelli e classifica sono comuni.
 - **`levels.py`** centralizza le regole di progressione (punti per livello,
   soglie di passaggio, bonus Fibonacci sulle serie) — condivise
   concettualmente con `frontend/js/levels.js` (duplicazione intenzionale:
@@ -177,7 +180,7 @@ seguire i link generati).
 | `GET /api/leaderboard` | classifica generale |
 | `GET /api/games` | catalogo giochi + difficoltà calibrata |
 | `GET /api/games/difficulty` | analytics difficoltà per gioco/bucket |
-| `GET /api/runs/plan` | ordine pianificato di una partita completa |
+| `GET /api/runs/plan` | ordine pianificato di una partita completa (`section=main` o `age5`) |
 | `POST /api/games/{key}/start` | genera e apre una sessione di gioco |
 | `POST /api/sessions/{id}/finish` | invia le risposte, riceve punteggio autorevole |
 | `GET /api/games/{key}/{asset}` | asset JS bundlati dai giochi "a cartella" |
@@ -200,7 +203,7 @@ templating — manipolazione diretta del DOM.
   mostra la schermata «pronti?»: il tutorial animato parte solo se
   `start_level === 1`, altrimenti si va dritti al pulsante di avvio.
 - **`games/*.js`** — un renderer per ogni `kind` di attività (`choice`,
-  `memory`, `memo`, `simon`, `maze`); caricati **dinamicamente** in base al
+  `memory`, `memo`, `simon`, `maze`, `order`, `sort`, `copy`); caricati **dinamicamente** in base al
   `kind`/`renderer_url` restituito dal backend, così un nuovo gioco che
   riusa un kind esistente non richiede alcuna modifica al frontend.
 - **`sound.js`** — effetti sonori sintetizzati via Web Audio API (nessun

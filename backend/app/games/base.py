@@ -29,7 +29,9 @@ Activity dict shapes
 --------------------
 choice : ``{"id": int, "level": int, "bucket": str, "difficulty": float,
             "kind": "choice", "stimulus": [str], "options": [str],
-            "answer": int}``
+            "answer": int}`` — optionally ``stimulus_look`` / ``options_look``
+         ("shadow", "half-left", "half-right", "half-top", "half-bottom"):
+         how the renderer disguises the pictures of that side
 memory : like choice, but ``kind: "memory"`` plus ``peek_ms`` — the stimulus
          is shown for that long, then masked before the options appear
 memo   : ``{"kind": "memo", "cards": [str], "max_errors": int}`` — each
@@ -38,6 +40,13 @@ memo   : ``{"kind": "memo", "cards": [str], "max_errors": int}`` — each
          client-reported (``{"solved": bool}``) like the maze
 simon  : ``{"kind": "simon", "pads": [str], "sequence": [int]}`` — the answer
          is the list of tapped pad indexes, checked against ``sequence``
+order  : ``{"kind": "order", "items": [{"glyph": str, "size": float}],
+            "answer": [int]}`` — tap every item in the ``answer`` order
+sort   : ``{"kind": "sort", "baskets": [[str]], "items": [str],
+            "answer": [int]}`` — for each item, the index of its basket
+copy   : ``{"kind": "copy", "size": int, "model": [str | None],
+            "tokens": [str]}`` — place the tokens, one by one, where the model
+         shows them; the answer is the list of tapped cells
 maze   : ``{"kind": "maze", "grid": [str], "start": [r, c], "exit": [r, c]}``
 """
 from __future__ import annotations
@@ -51,6 +60,13 @@ from .difficulty import nearest_bucket
 from .levels import LEVEL_MAX, replay, target_difficulty
 
 
+# Menu sections a game can live in. "main" is the home menu; every other
+# section has its own page and its own full partita (see ``/runs/plan``).
+MAIN_SECTION = "main"
+AGE5_SECTION = "age5"
+SECTIONS = (MAIN_SECTION, AGE5_SECTION)
+
+
 class Game(ABC):
     key: str
     name: str
@@ -62,6 +78,9 @@ class Game(ABC):
     # planner's full run and their scores stay out of the ⭐ totals and the
     # leaderboard (per-game personal best only).
     advanced: bool = False
+    # Menu section (see SECTIONS). Unlike ``advanced``, a section only moves the
+    # game to another page: hearts, levels, ⭐ and leaderboard work as usual.
+    section: str = MAIN_SECTION
     # Self-scored games award their own points live (ctx.addPoints in the
     # frontend) instead of the shared points/streak/level ladder; they must
     # override ``score_session`` with their own authoritative replay.
@@ -146,6 +165,7 @@ class Game(ABC):
             "color": self.color,
             "kind": self.kind,
             "advanced": self.advanced,
+            "section": self.section,
             "self_scored": self.self_scored,
             # Games that bundle their own dynamics are imported from here by
             # the frontend; base kinds load frontend/js/games/<kind>.js instead.
