@@ -64,3 +64,6 @@
 .copy-cell.hint { outline: 5px solid var(--accent); }
 .copy-hand { font-size: 3rem; line-height: 1; animation: pop 1.6s ease-in-out infinite; }
 .activity:has(.copy-board) { gap: 16px; }
+
+/* ---------- Section page ---------- */
+.section-body { margin: 0 -20px -20px; padding: 6px 20px 70px; }

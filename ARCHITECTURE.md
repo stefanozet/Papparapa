@@ -203,7 +203,8 @@ templating — manipolazione diretta del DOM.
   mostra la schermata «pronti?»: il tutorial animato parte solo se
   `start_level === 1`, altrimenti si va dritti al pulsante di avvio.
 - **`games/*.js`** — un renderer per ogni `kind` di attività (`choice`,
-  `memory`, `memo`, `simon`, `maze`, `order`, `sort`, `copy`); caricati **dinamicamente** in base al
+  `memory`, `memo`, `simon`, `maze`, `order`, `sort`, `copy`, `findall`, `feed`, `steps`, `hide`,
+  `latin`); caricati **dinamicamente** in base al
   `kind`/`renderer_url` restituito dal backend, così un nuovo gioco che
   riusa un kind esistente non richiede alcuna modifica al frontend.
 - **`sound.js`** — effetti sonori sintetizzati via Web Audio API (nessun

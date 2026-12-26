@@ -346,8 +346,10 @@ function showAge5() {
     screen.appendChild(bar);
     const row = el("div", "play-row");
     row.appendChild(playAllButton("age5", showAge5));
-    screen.appendChild(row);
-    screen.appendChild(gameGrid(sectionGames("age5"), showAge5));
+    // More cards than a phone can show: the topbar stays, the rest scrolls.
+    const body = el("div", "scroll-area section-body");
+    body.append(row, gameGrid(sectionGames("age5"), showAge5));
+    screen.appendChild(body);
   });
 }
 

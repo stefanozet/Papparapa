@@ -27,7 +27,7 @@ partita finisce.**
   generale** di tutti i giocatori (`GET /api/leaderboard`): medaglie 🥇🥈🥉 per
   i primi tre e la propria riga evidenziata. Entrambe le pagine scorrono se la
   lista esce dallo schermo, con il pulsante per tornare indietro sempre in alto.
-- **Sezione 🖐️ 5 anni**: dalla home si apre una pagina con sei giochi pensati
+- **Sezione 🖐️ 5 anni**: dalla home si apre una pagina con dodici giochi pensati
   per i bambini di 5 anni, con la propria partita completa ▶️. Le regole sono le
   stesse (niente testo, 3 errori, 10 livelli, stelle in classifica).
 - **Timer di 15 secondi per ogni gioco**: ogni gioco dura **15 secondi** (barra
@@ -94,6 +94,12 @@ fare calcoli o ricordare lunghe sequenze.
 | **Dal più piccolo al più grande** | 🐘 | Si toccano gli oggetti nell'ordine disegnato dalle caselle vuote. | N. oggetti (2–6), dimensioni più vicine, ordine inverso. |
 | **Nelle ceste** | 🧺 | Un oggetto alla volta va nella cesta della sua categoria. | N. ceste (2–4), n. oggetti (3–6), categorie vicine. |
 | **Copia il disegno** | 🧱 | Si rimettono gli oggetti al posto indicato dal modello. | Griglia (2×2 → 3×3), n. oggetti (1–6), oggetti diversi. |
+| **Trova tutti** | 🎯 | Si toccano tutte le copie della figura indicata. | Griglia (2×2 → 3×3), n. copie (2–6), figure simili, due figure da cercare. |
+| **Gira e rigira** | 🧭 | Si trova la figura girata come il modello. | N. opzioni (2–6), rotazioni più fini, poi la copia allo specchio. |
+| **La merenda** | 🥕 | Con ➖ ➕ si prepara un pezzo di cibo per ogni animale, poi 👍. | N. animali (fino a 10), cibo già presente (troppo poco o troppo). |
+| **Il salto della rana** | 🐸 | Si seguono le frecce toccando dove atterra ogni salto. | N. salti (1–7), poi senza la freccia evidenziata. |
+| **Nascondino** | 🙈 | Gli animali si nascondono: si ricorda dov'era ciascuno. | Griglia, n. animali nascosti (1–5), n. da trovare (1–3). |
+| **Uno per fila** | 🪟 | Sudoku di figure: ogni riga e colonna le contiene tutte una volta. | Griglia (2×2 → 4×4), caselle vuote (1–6). |
 
 ## 🚀 Avvio rapido
 

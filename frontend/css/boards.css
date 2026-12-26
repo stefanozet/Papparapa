@@ -1,0 +1,37 @@
+/* Second batch of "5 anni" games, mostly played on the boards of age5.css. */
+
+.stimulus.big-cue .token { font-size: 3.4rem; }
+
+/* ---------- Turned pictures (choice) ---------- */
+.stimulus .token.turned { font-size: 4rem; }
+.turned { display: inline-block; transform: rotate(var(--turn, 0deg)) scaleX(var(--flip, 1)); }
+
+/* ---------- Feed: animals above, food in the tray ---------- */
+.feed-row {
+  display: grid; grid-template-columns: repeat(var(--columns, 5), 46px);
+  gap: 6px; justify-content: center; justify-items: center;
+}
+.feed-row .token { font-size: 2.1rem; }
+.feed-tray {
+  min-height: 62px; min-width: 180px; padding: 12px 16px; align-content: start;
+  background: #f3ece3; border: 3px dashed #cfc6ba; border-radius: var(--radius);
+}
+.feed-tray.wrong { background: #ffc2b8; animation: shake .4s; }
+.feed-buttons .option { width: 88px; height: 88px; }
+.activity:has(.feed-tray) { gap: 18px; }
+
+/* ---------- Steps: arrows and leaves ---------- */
+.arrows .token { font-size: 1.9rem; padding: 4px; border-radius: 12px; }
+.arrows .token.now { background: #ffe9a8; outline: 3px solid var(--accent); }
+.pond .copy-cell { background: #cdebc9; border-radius: 50% 50% 50% 18%; }
+.pond .copy-cell.visited { opacity: .5; }
+.pond .copy-cell.wrong { background: #ffc2b8; opacity: 1; }
+
+/* ---------- Hide ---------- */
+.copy-cell.covered { background: #dcefd8; }
+
+/* ---------- Latin square ---------- */
+.copy-board.latin { --cell: 58px; }
+.latin .copy-cell { font-size: 2.2rem; }
+.latin .copy-cell.now { background: #ffe9a8; outline: 3px solid var(--accent); }
+.latin .copy-cell.placed { background: #b8f0c8; }

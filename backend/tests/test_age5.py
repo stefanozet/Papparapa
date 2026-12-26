@@ -4,11 +4,17 @@ from __future__ import annotations
 import pytest
 
 from app.games import GAMES
-from app.games.catalog import baskets, copy_board, half, more, shadow, size_order
+from app.games.catalog import (
+    baskets, copy_board, feed, find_all, frog, half, hide, latin, more, shadow,
+    size_order, turn,
+)
 
 from .test_api import _register_and_verify, client
 
-AGE5 = {"shadow", "half", "more", "size", "baskets", "copy"}
+AGE5 = {
+    "shadow", "half", "more", "size", "baskets", "copy",
+    "findall", "turn", "feed", "frog", "hide", "latin",
+}
 
 
 @pytest.fixture(scope="module")
@@ -24,6 +30,10 @@ def child(headers):
 
 
 def _right_answer(act):
+    if act["kind"] == "findall":
+        return [i for i, p in enumerate(act["board"]) if p in act["cues"]]
+    if act["kind"] == "feed":
+        return act["count"]
     if act["kind"] != "copy":
         return act["answer"]
     cells = []
@@ -173,3 +183,77 @@ def test_copy_accepts_any_cell_for_identical_objects_only():
         assert len(a["model"]) == size * size <= 9            # keys 1-9 reach all
         assert sorted(filter(None, a["model"])) == sorted(a["tokens"])
         assert len(a["tokens"]) == n
+
+
+def test_find_all_wants_every_copy_and_nothing_else():
+    game = GAMES["findall"]
+    for act in _many("findall"):
+        side, copies, proximity, n_cues = find_all.LADDER[act["bucket"]]
+        wanted = _right_answer(act)
+        assert len(act["board"]) == side * side <= 9
+        assert len(wanted) == copies and len(act["cues"]) == n_cues
+        assert set(act["cues"]) <= set(act["board"])
+        family = next(f for f in find_all.FAMILIES if act["cues"][0] in f)
+        for other in set(act["board"]) - set(act["cues"]):
+            assert (other in family) == (proximity == "near")
+        assert game.validate(act, wanted[::-1])               # any order
+        assert not game.validate(act, wanted[1:])             # one is missing
+        assert not game.validate(act, wanted + wanted[:1])    # one tapped twice
+        assert not game.validate(act, range(side * side))     # tapping everything
+
+
+def test_turned_options_are_all_different():
+    for act in _many("turn"):
+        step, n, mirror = turn.LADDER[act["bucket"]]
+        turns = [tuple(t) for t in act["options_turn"]]
+        assert len(set(turns)) == len(turns) == len(act["options"]) == n
+        assert list(turns[act["answer"]]) == act["stimulus_turn"]
+        assert all(deg % step == 0 for deg, _ in turns)
+        assert sum(flip for _, flip in turns) == (1 if mirror else 0)
+
+
+def test_feed_never_starts_already_solved():
+    game = GAMES["feed"]
+    for act in _many("feed"):
+        assert 1 <= act["count"] <= 10
+        assert act["given"] != act["count"]
+        assert 0 <= act["given"] <= act["max_food"] == feed.MAX_FOOD
+        assert not game.validate(act, act["given"])
+
+
+def test_frog_arrows_lead_to_the_answer():
+    for act in _many("frog"):
+        hops, guided = frog.LADDER[act["bucket"]]
+        assert len(act["arrows"]) == hops and act["guided"] is guided
+        r, c = divmod(act["start"], act["size"])
+        landed = []
+        for arrow in act["arrows"]:
+            dr, dc = frog.MOVES[arrow]
+            r, c = r + dr, c + dc
+            assert 0 <= r < act["size"] and 0 <= c < act["size"]
+            landed.append(r * act["size"] + c)
+        assert landed == act["answer"]
+        assert len({act["start"], *landed}) == hops + 1       # no leaf twice
+
+
+def test_hide_asks_only_for_animals_that_are_there():
+    for act in _many("hide"):
+        side, hiding, asked = hide.LADDER[act["bucket"]]
+        shown = [a for a in act["board"] if a]
+        assert len(act["board"]) == side * side <= 9
+        assert len(set(shown)) == len(shown) == hiding
+        assert [act["board"][c] for c in act["answer"]] == act["asked"]
+        assert len(set(act["answer"])) == asked
+
+
+def test_latin_holes_can_always_be_worked_out():
+    for act in _many("latin"):
+        n, empty = latin.LADDER[act["bucket"]]
+        index = {p: i for i, p in enumerate(act["options"])}
+        grid = [None if p is None else index[p] for p in act["board"]]
+        assert len(act["holes"]) == empty == grid.count(None)
+        for hole, value in zip(act["holes"], act["answer"]):
+            assert latin.candidates(grid, n, hole) == {value}  # exactly one fits
+            grid[hole] = value
+        for k in range(n):
+            assert set(grid[k * n:k * n + n]) == set(grid[k::n]) == set(range(n))

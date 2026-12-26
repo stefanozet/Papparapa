@@ -1,6 +1,7 @@
 // Renderer for "copy" activities: a small model board on top, an empty board
 // below. The objects are handed out one at a time and the child taps the cell
 // where the model shows them.
+import { showBoard, tapBoard } from "../board.js";
 import { sfx } from "../sound.js";
 import { bindTaps, pointingHand } from "../taps.js";
 import { burstFrom, clear, el, popFeedback, wait } from "../ui.js";
@@ -9,30 +10,17 @@ function buildBoard(stage, activity) {
   clear(stage);
   const wrap = el("div", "activity choice");
 
-  const model = el("div", "copy-board model");
-  model.style.setProperty("--side", activity.size);
-  activity.model.forEach((glyph) => {
-    model.appendChild(el("div", "copy-cell", { textContent: glyph || "" }));
-  });
-
+  const model = showBoard(activity.size, activity.model).node;
   const inHand = el("div", "copy-hand");
 
-  const board = el("div", "copy-board");
-  board.style.setProperty("--side", activity.size);
-  const cells = activity.model.map((_, i) => {
-    const btn = el("button", "copy-cell", { type: "button" });
-    const face = el("span", "glyph");
-    btn.append(el("span", "num", { textContent: String(i + 1) }), face);
-    board.appendChild(btn);
-    return btn;
-  });
+  const { node: board, cells, setGlyph } = tapBoard(activity.size);
 
   wrap.append(model, inHand, board);
   stage.appendChild(wrap);
 
   const show = (step) => { inHand.textContent = activity.tokens[step] || "✅"; };
   const place = (cell, step) => {
-    cells[cell].querySelector(".glyph").textContent = activity.tokens[step];
+    setGlyph(cell, activity.tokens[step]);
     cells[cell].classList.add("placed");
     show(step + 1);
   };

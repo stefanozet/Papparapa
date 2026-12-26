@@ -63,9 +63,15 @@ Il `kind` dice al frontend **come si gioca** l'attività. Due strade:
    | `order`  | tocca gli oggetti nell'ordine delle caselle          |
    | `sort`   | un oggetto alla volta nella cesta giusta             |
    | `copy`   | rimetti gli oggetti dove li mostra il modello        |
+   | `findall`| tocca tutte le copie della figura indicata           |
+   | `feed`   | componi una quantità con ➖ ➕ e conferma con 👍       |
+   | `steps`  | segui le frecce, una casella alla volta              |
+   | `hide`   | ricorda dove si nasconde ogni figura                 |
+   | `latin`  | riempi le caselle vuote di un sudoku di figure       |
 
    Un `choice` può anche travestire le figure con `stimulus_look` /
-   `options_look`: `shadow` (ombra) o `half-left|right|top|bottom` (metà).
+   `options_look`: `shadow` (ombra) o `half-left|right|top|bottom` (metà), e
+   ruotarle con `stimulus_turn` / `options_turn` (`[gradi, specchiata]`).
 
 2. **Renderer proprio** — il gioco è una cartella e porta con sé la sua
    dinamica (esempio reale: `entangled/`):

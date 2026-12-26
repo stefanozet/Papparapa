@@ -31,7 +31,9 @@ choice : ``{"id": int, "level": int, "bucket": str, "difficulty": float,
             "kind": "choice", "stimulus": [str], "options": [str],
             "answer": int}`` — optionally ``stimulus_look`` / ``options_look``
          ("shadow", "half-left", "half-right", "half-top", "half-bottom"):
-         how the renderer disguises the pictures of that side
+         how the renderer disguises the pictures of that side; and
+         ``stimulus_turn`` / ``options_turn``: ``[degrees, mirrored]`` for
+         the cue and for each option
 memory : like choice, but ``kind: "memory"`` plus ``peek_ms`` — the stimulus
          is shown for that long, then masked before the options appear
 memo   : ``{"kind": "memo", "cards": [str], "max_errors": int}`` — each
@@ -47,6 +49,20 @@ sort   : ``{"kind": "sort", "baskets": [[str]], "items": [str],
 copy   : ``{"kind": "copy", "size": int, "model": [str | None],
             "tokens": [str]}`` — place the tokens, one by one, where the model
          shows them; the answer is the list of tapped cells
+findall: ``{"kind": "findall", "cues": [str], "size": int, "board": [str]}``
+         — the answer is every cell showing a cue, in any order
+feed   : ``{"kind": "feed", "animal": str, "food": str, "count": int,
+            "given": int, "columns": int, "max_food": int}`` — the answer is
+         how much food is served, right when it equals ``count``
+steps  : ``{"kind": "steps", "size": int, "start": int, "arrows": [str],
+            "guided": bool, "answer": [int]}`` — tap the cell each arrow
+         leads to
+hide   : ``{"kind": "hide", "size": int, "board": [str | None],
+            "peek_ms": int, "asked": [str], "answer": [int]}`` — after the
+         peek, tap the cell of each asked picture
+latin  : ``{"kind": "latin", "size": int, "options": [str],
+            "board": [str | None], "holes": [int], "answer": [int]}`` — for
+         each hole in turn, the option that belongs there
 maze   : ``{"kind": "maze", "grid": [str], "start": [r, c], "exit": [r, c]}``
 """
 from __future__ import annotations
