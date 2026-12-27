@@ -59,7 +59,17 @@ def test_section_has_its_own_partita(headers, child):
         url = f"/api/runs/plan?child_id={child['id']}&section={section}"
         return client.get(url, headers=headers)
 
-    assert {e["key"] for e in plan("age5").json()["plan"]} == AGE5
+    # Five different games at random, never re-proposed; over many partite
+    # every game of the section gets its turn.
+    seen = set()
+    for _ in range(60):
+        entries = plan("age5").json()["plan"]
+        keys = {e["key"] for e in entries}
+        assert len(entries) == len(keys) == 5
+        assert keys <= AGE5
+        assert all(e["level_delta"] == 0 for e in entries)
+        seen |= keys
+    assert seen == AGE5
     assert AGE5.isdisjoint(e["key"] for e in plan("main").json()["plan"])
     assert plan("nope").status_code == 404
 
