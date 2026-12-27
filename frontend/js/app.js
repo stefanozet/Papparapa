@@ -346,8 +346,7 @@ function showAge5() {
     screen.appendChild(bar);
     const row = el("div", "play-row");
     row.appendChild(playAllButton("age5", showAge5));
-    // More cards than a phone can show: the topbar stays, the rest scrolls.
-    const body = el("div", "scroll-area section-body");
+    const body = el("div", "scroll-area");
     body.append(row, gameGrid(sectionGames("age5"), showAge5));
     screen.appendChild(body);
   });
@@ -372,8 +371,8 @@ async function showStats() {
   catch (ex) { return showError(ex, showHome); }
   showScreen((screen) => {
     screen.appendChild(topbar({ onBack: showHome }));
-    // The list can outgrow the viewport: the topbar stays put and the body
-    // scrolls on its own, so the back button is always reachable.
+    // The list can outgrow the viewport: the screen scrolls under the topbar,
+    // which stays put, so the back button is always reachable.
     const body = el("div", "scroll-area");
     body.append(
       el("div", "big-emoji", { textContent: "🏆" }),
